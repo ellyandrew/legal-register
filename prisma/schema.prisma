@@ -1,0 +1,435 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+//---------------------------------------------------------------------------------------------
+// ENUMS
+//---------------------------------------------------------------------------------------------
+
+enum CaseType {
+  LITIGATION_CASE
+  WILDLIFE_DAMAGE_CLAIM
+}
+
+enum CaseStage {
+  PENDING
+  EDIT
+  FILED
+  MENTION
+  HEARING
+  JUDGMENT
+  CLOSED
+}
+
+enum CaseStatus {
+  ACTIVE_PRE_TRIAL
+  ACTIVE_HEARING
+  ACTIVE_AWAITING_JUDGMENT
+  AWAITING_SETTLEMENT
+  SETTLED
+  JUDGMENT_WON
+  JUDGMENT_LOST
+  APPEAL_FILED
+  CLOSED
+}
+
+enum IncidentType {
+  CROP_DESTRUCTION
+  LIVESTOCK_PREDATION
+  HUMAN_INJURY
+  HUMAN_FATALITY
+  PROPERTY_DAMAGE
+}
+
+enum CourtLevel {
+  SMALL_CLAIMS_COURT
+  MAGISTRATES_COURT
+  HIGH_COURT
+  COURT_OF_APPEAL
+  SUPREME_COURT
+  NATIONAL_ENVIRONMENTAL_TRIBUNAL
+}
+
+enum PartyType {
+  PLAINTIFF
+  DEFENDANT
+}
+
+enum EntityType {
+  ACTIVITY
+  CASE
+}
+
+enum DocStatus {
+  UNDER_REVIEW
+  FILED
+  REJECTED
+}
+
+//-----------------------------------------------------------------------------------------
+// ROLES & PERMISSIONS
+//-----------------------------------------------------------------------------------------
+
+model roles {
+  role_id         Int                @id @default(autoincrement())
+  name            String             @unique
+  description     String?
+  rolePermissions role_permissions[]
+  user_roles      user_roles[]
+}
+
+model user_roles {
+  id      BigInt   @id @default(autoincrement())
+  user_id BigInt
+  role_id Int
+  role    roles    @relation(fields: [role_id], references: [role_id], onDelete: Cascade)
+  user    user_tbl @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@unique([user_id, role_id])
+  @@index([user_id])
+  @@index([role_id])
+}
+
+model permissions {
+  permission_id    Int                @id @default(autoincrement())
+  key              String             @unique @db.VarChar(100)
+  description      String?            @db.VarChar(255)
+  role_permissions role_permissions[]
+}
+
+model role_permissions {
+  role_id       Int
+  permission_id Int
+  permission    permissions @relation(fields: [permission_id], references: [permission_id], onDelete: Cascade)
+  role          roles       @relation(fields: [role_id], references: [role_id], onDelete: Cascade)
+
+  @@id([role_id, permission_id])
+  @@index([permission_id])
+}
+
+//----------------------------------------------------------------------------------------
+// REGION & STATION
+//----------------------------------------------------------------------------------------
+
+model region_tbl {
+  region_id        Int   @id @default(autoincrement())
+  region_name      String   @unique
+
+  stations         station_tbl[]
+  users            user_tbl[]
+  cases            cases_tbl[]
+
+  createdAt        DateTime @default(now())
+
+  @@index([region_name])
+}
+
+model station_tbl {
+  station_id        Int   @id @default(autoincrement())
+  station_name      String
+
+  region_id         Int
+  region            region_tbl @relation(fields: [region_id], references: [region_id])
+
+  users             user_tbl[]
+  cases             cases_tbl[]
+
+  createdAt        DateTime @default(now())
+
+  @@index([region_id])
+}
+
+//--------------------------------------------------------------------------------
+// USERS
+//--------------------------------------------------------------------------------
+
+model user_tbl {
+  user_id          BigInt  @id @default(autoincrement())
+  username         String @unique
+  full_name        String
+  id_est           String? @unique
+  email            String  @unique
+  password         String
+
+  isActive         Boolean  @default(true)
+
+  region_id        Int?
+  station_id       Int?
+
+  region                  region_tbl?  @relation(fields: [region_id], references: [region_id])
+  station                 station_tbl? @relation(fields: [station_id], references: [station_id])
+
+  event_logs              event_log_tbl[]
+  password_resets         password_reset_tbl[]
+  user_roles              user_roles[]
+
+  createdCases            cases_tbl[] @relation("CreatedCases")
+  assignedCases           cases_tbl[] @relation("AssignedCases")
+  uploadedDocs            Attachment[] @relation("UploadedDocuments")
+
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  lastSyncedAt            DateTime?
+
+  passwordSync            Boolean @default(true)
+
+
+  @@index([region_id])
+  @@index([station_id])
+  @@index([full_name])
+  @@index([createdAt])
+  @@index([isActive])
+}
+
+model password_reset_tbl {
+  id         BigInt   @id @default(autoincrement())
+  user_id    BigInt
+  token      String   @unique
+  expires_at DateTime
+  created_at DateTime @default(now())
+  user       user_tbl @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([user_id], map: "password_reset_tbl_user_id_fkey")
+}
+
+model event_log_tbl {
+  log_id      BigInt   @id @default(autoincrement())
+  user_id     BigInt
+  action      String
+
+  entity      EntityType
+  entity_id   BigInt?
+
+  description String?
+  meta        Json?
+  ip_address  String?
+  user_agent  String?
+  createdAt   DateTime @default(now())
+
+  user        user_tbl @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
+  @@index([action])
+  @@index([createdAt])
+  @@index([user_id, createdAt])
+  @@index([entity, entity_id])
+}
+
+model EmailVerification {
+  id                    BigInt   @id @default(autoincrement())
+  email                 String
+  code                  String   // hashed 
+  expiresAt             DateTime
+  createdAt             DateTime @default(now())
+  verified              Boolean  @default(false)
+
+  attempts              Int      @default(0)  
+  lockedUntil           DateTime?               
+  resendCount           Int      @default(0)  
+  lastSentAt            DateTime?
+
+  @@index([email])
+}
+
+//----------------------------------------------------------------------------------------------------
+// CORE CASE MODEL
+//----------------------------------------------------------------------------------------------------
+
+model cases_tbl {
+  case_id             BigInt   @id @default(autoincrement())
+  reference_number    String   @unique
+  case_number         String   @unique
+  primary_party       String   // claimant / plaintiff name
+  
+  case_type           CaseType
+
+  //wildlife
+  incident_type       IncidentType?
+  wildlife_species     String?
+  nature_of_claim     String?
+  claimant_id         String? // for crop cases
+
+  //litigation
+  cause_of_action     String?
+  
+
+  case_stage          CaseStage @default(PENDING)
+  status              CaseStatus @default(ACTIVE_PRE_TRIAL)
+
+  cluster_id          Int?
+  cluster             cluster_tbl? @relation(fields: [cluster_id], references: [cluster_id])
+
+  region_id            Int
+  station_id           Int
+  region              region_tbl  @relation(fields: [region_id], references: [region_id])
+  station             station_tbl @relation(fields: [station_id], references: [station_id])
+
+  created_by_id       BigInt
+  assigned_to_id      BigInt?
+
+  createdBy           user_tbl @relation("CreatedCases", fields: [created_by_id], references: [user_id])
+  assignedTo          user_tbl? @relation("AssignedCases", fields: [assigned_to_id], references: [user_id])
+
+  court_level         CourtLevel?
+  court_station       String?
+
+  date_filed          DateTime
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  parties             party_tbl[]
+  advocates           advocate_tbl[]
+
+  financial           CaseFinancial?
+
+  hearings            hearing_tbl[]
+  awards              CaseAward[]
+  attachments         Attachment[]
+
+  @@index([case_type])
+  @@index([case_stage])
+  @@index([status])
+
+  @@index([region_id])
+  @@index([station_id])
+
+  @@index([created_by_id])
+  @@index([assigned_to_id])
+
+  @@index([cluster_id])
+
+  @@index([court_level])
+
+  @@index([createdAt])
+
+  @@index([case_type, status])
+
+  @@index([region_id, status])
+
+  @@index([assigned_to_id, status])
+
+  @@index([case_stage, date_filed])
+
+  @@index([primary_party], map: "idx_cases_primary_party")
+  @@fulltext([case_number, reference_number, primary_party], map: "ft_cases_search")
+}
+
+model party_tbl {
+  party_id        BigInt @id @default(autoincrement())
+  case_id         BigInt
+
+  name            String
+  type            PartyType
+
+  case            cases_tbl @relation(fields: [case_id], references: [case_id], onDelete: Cascade)
+
+  @@index([case_id])
+  @@index([name])
+  @@index([type])
+}
+
+model advocate_tbl {
+  advocate_id        BigInt @id @default(autoincrement())
+  case_id            BigInt
+
+  name               String
+  side               PartyType
+
+  case               cases_tbl @relation(fields: [case_id], references: [case_id], onDelete: Cascade)
+
+  @@index([case_id])
+  @@index([name])
+  @@index([side])
+}
+
+model CaseFinancial {
+  financial_id              BigInt @id @default(autoincrement())
+  case_id                   BigInt? @unique
+
+  amount_claimed            Decimal @db.Decimal(18,2)
+  amount_awarded            Decimal? @db.Decimal(18,2)
+  costs                     Decimal? @db.Decimal(18,2)
+
+  saving                    Decimal? @db.Decimal(18,2)
+
+  case                      cases_tbl? @relation(fields: [case_id], references: [case_id], onDelete: Cascade)
+
+  @@index([amount_claimed])
+  @@index([amount_awarded])
+}
+
+model cluster_tbl {
+  cluster_id    Int    @id @default(autoincrement())
+  name          String  @unique
+  code          String? @unique
+  description   String
+  is_active     Boolean @default(true)
+  cases         cases_tbl[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+}
+
+model CaseAward {
+  award_id        BigInt @id @default(autoincrement())
+  case_id         BigInt
+  details         String
+  awardedAt       DateTime?
+
+  case            cases_tbl @relation(fields: [case_id], references: [case_id])
+
+  @@index([case_id])
+  @@index([awardedAt])
+}
+
+
+model hearing_tbl {
+  hearing_id           BigInt @id @default(autoincrement())
+  case_id              BigInt
+
+  hearing_date         DateTime
+  hearing_time         String?
+  next_date            DateTime?
+  next_time            String?
+  remarks              String?
+
+  case                 cases_tbl @relation(fields: [case_id], references: [case_id], onDelete: Cascade)
+
+  @@index([case_id])
+  @@index([hearing_date])
+  @@index([next_date])
+  @@index([case_id, hearing_date])
+}
+
+model Attachment {
+  attachment_id        BigInt @id @default(autoincrement())
+  case_id              BigInt
+
+  title                String?
+  fileName             String
+  fileUrl              String
+  category             String?
+  file_type            String?
+  file_size            BigInt?
+  status               DocStatus @default(UNDER_REVIEW)
+
+  uploaded_by_id       BigInt?
+  uploadedBy           user_tbl? @relation("UploadedDocuments", fields: [uploaded_by_id], references: [user_id])
+
+  uploadedAt           DateTime @default(now())
+
+  case                 cases_tbl @relation(fields: [case_id], references: [case_id], onDelete: Cascade)
+
+  @@index([case_id])
+  @@index([category])
+  @@index([title])
+  @@index([uploadedAt])
+}
