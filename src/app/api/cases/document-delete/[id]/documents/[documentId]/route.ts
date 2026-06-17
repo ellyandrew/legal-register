@@ -79,6 +79,13 @@ export async function DELETE(
             )
         }
 
+        if (!doc.category || !doc.title) {
+            return NextResponse.json(
+                { success: false, message: "Document not found" },
+                { status: 404 }
+            )
+        }
+
         const filePath = path.join(
             process.cwd(),
             "public",
