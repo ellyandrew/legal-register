@@ -4,7 +4,6 @@ import { useState } from "react"
 import { Trash2 } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
 import ConfirmModal from "../ui/ConfirmModal"
-import RoleSkeleton from "../ui/RoleSkeleton"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 import { usePermissions } from "@/hooks/usePermissions"
 import { ROLE_UI_MAP } from "@/lib/helper/role-ui"
@@ -72,9 +71,6 @@ export default function RoleList({
 }
 
 // Loading state
-    if (loading) {
-        return <RoleSkeleton />
-    }
 
 // Empty state
     if (!roles.length) {
