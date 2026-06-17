@@ -12,7 +12,7 @@ import {
   Gavel,
   ArrowRight,
 } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 
 import Input from "@/components/forms/Input"
 import { useToast } from "@/components/ui/Toast"
@@ -24,7 +24,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
 
   const router = useRouter()
-  const searchParams = useSearchParams()
   const toast = useToast()
 
   const [errors, setErrors] = useState<{
@@ -78,21 +77,21 @@ export default function LoginPage() {
     }
   }
 
-  // LOGOUT MESSAGE
+  // logout & sessions expiry
   useEffect(() => {
-    if (searchParams.get("logout") === "true") {
-      toast("Logged out successfully", "success")
-      router.replace("/login")
-    }
-  }, [searchParams, toast, router])
+    const params = new URLSearchParams(window.location.search);
 
-  // SESSION EXPIRED
-  useEffect(() => {
-    if (searchParams.get("session-expire") === "true") {
-      toast("Session expired. Login again.", "error")
-      router.replace("/login")
+    if (params.get("logout") === "true") {
+      toast("Logged out successfully", "success");
+      router.replace("/login");
+      return;
     }
-  }, [searchParams, toast, router])
+
+    if (params.get("session-expire") === "true") {
+      toast("Session has expired! Login again", "error");
+      router.replace("/login");
+    }
+  }, [router, toast]);
 
   return (
     <main className="min-h-screen bg-[#f5f4ed]">
