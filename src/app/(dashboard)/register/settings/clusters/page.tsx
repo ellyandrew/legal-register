@@ -19,6 +19,7 @@ import {
 import ConfirmModal from "@/components/ui/ConfirmModal"
 import { useToast } from "@/components/ui/Toast"
 import ClusterListSkeleton from "@/components/ui/ClusterListSkeleton"
+import { formatDate } from "@/lib/helper/formatDate"
 
 type Cluster = {
     cluster_id: number
@@ -27,7 +28,7 @@ type Cluster = {
     is_active: boolean
     description: string
     total_cases?: number
-    created_at?: string
+    createdAt?: string
 }
 
 export default function ClusterPage() {
@@ -663,8 +664,7 @@ export default function ClusterPage() {
                                                         <span>
 
                                                             Created{" "}
-                                                            {new Date(cluster.createdAt)
-                                                                .toLocaleDateString()}
+                                                            {formatDate(cluster.createdAt)}
 
                                                         </span>
 
