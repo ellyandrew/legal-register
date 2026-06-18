@@ -235,6 +235,8 @@ model EmailVerification {
   lastSentAt            DateTime?
 
   @@index([email])
+
+  @@map("email_verification_tbl")
 }
 
 //----------------------------------------------------------------------------------------------------
@@ -363,6 +365,8 @@ model CaseFinancial {
 
   @@index([amount_claimed])
   @@index([amount_awarded])
+
+  @@map("case_financial_tbl")
 }
 
 model cluster_tbl {
@@ -388,6 +392,8 @@ model CaseAward {
 
   @@index([case_id])
   @@index([awardedAt])
+
+  @@map("case_award_tbl")
 }
 
 
@@ -432,4 +438,6 @@ model Attachment {
   @@index([category])
   @@index([title])
   @@index([uploadedAt])
+
+  @@map("attachment_tbl")
 }
