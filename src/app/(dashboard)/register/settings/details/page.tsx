@@ -22,68 +22,68 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 import { useAuth } from "@/hooks/useAuth"
 
 const SETTINGS_GROUPS = [
-  {
-    title: "Governance & Legal Structure",
-    roles: ["HOD_LEGAL"],
-    items: [
-      {
-        title: "System Oversight",
-        description: "Full system governance and legal control",
-        icon: Landmark,
-        href: "/desk/settings/governance",
-        permission: PERMISSIONS.VIEW_ALL_CASES,
-      },
-      {
-        title: "Legal Policy Rules",
-        description: "Define legal workflows and escalation rules",
-        icon: Gavel,
-        href: "/desk/settings/policies",
-        permission: PERMISSIONS.OVERRIDE_CASE_DECISION,
-      },
-    ],
-  },
+  // {
+  //   title: "Governance & Legal Structure",
+  //   roles: ["HOD_LEGAL"],
+  //   items: [
+  //     {
+  //       title: "System Oversight",
+  //       description: "Full system governance and legal control",
+  //       icon: Landmark,
+  //       href: "/desk/settings/governance",
+  //       permission: PERMISSIONS.VIEW_ALL_CASES,
+  //     },
+  //     {
+  //       title: "Legal Policy Rules",
+  //       description: "Define legal workflows and escalation rules",
+  //       icon: Gavel,
+  //       href: "/desk/settings/policies",
+  //       permission: PERMISSIONS.OVERRIDE_CASE_DECISION,
+  //     },
+  //   ],
+  // },
 
-  {
-    title: "Regional Administration",
-    roles: ["SUPER_ADMIN", "HOD_LEGAL"],
-    items: [
-      {
-        title: "Regions & Stations",
-        description: "Manage conservation regions and stations",
-        icon: MapPin,
-        href: "/desk/settings/regions",
-        permission: PERMISSIONS.MANAGE_REGIONS,
-      },
-      {
-        title: "Cluster Management",
-        description: "Organize case clusters for reporting",
-        icon: GitBranch,
-        href: "/register/settings/clusters",
-        permission: PERMISSIONS.MANAGE_CLUSTERS,
-      },
-    ],
-  },
+  // {
+  //   title: "Regional Administration",
+  //   roles: ["SUPER_ADMIN", "HOD_LEGAL"],
+  //   items: [
+  //     {
+  //       title: "Regions & Stations",
+  //       description: "Manage conservation regions and stations",
+  //       icon: MapPin,
+  //       href: "/desk/settings/regions",
+  //       permission: PERMISSIONS.MANAGE_REGIONS,
+  //     },
+  //     {
+  //       title: "Cluster Management",
+  //       description: "Organize case clusters for reporting",
+  //       icon: GitBranch,
+  //       href: "/register/settings/clusters",
+  //       permission: PERMISSIONS.MANAGE_CLUSTERS,
+  //     },
+  //   ],
+  // },
 
-  {
-    title: "Case System Configuration",
-    roles: ["HOD_LEGAL", "REGIONAL_LEGAL_OFFICER", "LEGAL_OFFICER"],
-    items: [
-      {
-        title: "Case Workflow",
-        description: "Configure case stages and transitions",
-        icon: Workflow,
-        href: "/desk/settings/workflow",
-        permission: PERMISSIONS.UPDATE_CASE_STATUS,
-      },
-      {
-        title: "Court Registry",
-        description: "Manage courts, levels, and stations",
-        icon: Building2,
-        href: "/desk/settings/courts",
-        permission: "",
-      },
-    ],
-  },
+  // {
+  //   title: "Case System Configuration",
+  //   roles: ["HOD_LEGAL", "REGIONAL_LEGAL_OFFICER", "LEGAL_OFFICER"],
+  //   items: [
+  //     {
+  //       title: "Case Workflow",
+  //       description: "Configure case stages and transitions",
+  //       icon: Workflow,
+  //       href: "/desk/settings/workflow",
+  //       permission: PERMISSIONS.UPDATE_CASE_STATUS,
+  //     },
+  //     {
+  //       title: "Court Registry",
+  //       description: "Manage courts, levels, and stations",
+  //       icon: Building2,
+  //       href: "/desk/settings/courts",
+  //       permission: "",
+  //     },
+  //   ],
+  // },
 
   {
     title: "User & Access Control",
@@ -93,7 +93,7 @@ const SETTINGS_GROUPS = [
         title: "User Management",
         description: "Create and manage system users",
         icon: Users,
-        href: "/desk/settings/users",
+        href: "/register/settings/users/list",
         permission: PERMISSIONS.VIEW_USER,
       },
       {
@@ -114,21 +114,21 @@ const SETTINGS_GROUPS = [
         title: "Case Reports",
         description: "View litigation summaries and analytics",
         icon: BarChart3,
-        href: "/desk/settings/reports",
+        href: "/register/settings/reports/details",
         permission: PERMISSIONS.VIEW_REPORTS,
       },
       {
         title: "Audit Logs",
         description: "System activity tracking",
         icon: FileText,
-        href: "/desk/settings/logs",
+        href: "/register/audit-logs/details",
         permission: PERMISSIONS.VIEW_AUDIT_LOGS,
       },
       {
         title: "Data Export",
         description: "Export legal datasets",
         icon: Database,
-        href: "/desk/settings/export",
+        href: "/register/reports/details",
         permission: PERMISSIONS.EXPORT_REPORTS,
       },
     ],
