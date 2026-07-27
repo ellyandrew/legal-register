@@ -122,8 +122,8 @@ export default function Home() {
                   </span>
                 </div>
 
-                <h3 className="mt-5 text-3xl font-bold text-[#1f2937]">
-                  214
+                <h3 className="mt-5 text-1xl font-bold text-[#1f2937]">
+                  Track
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-600">
@@ -140,8 +140,8 @@ export default function Home() {
                   </span>
                 </div>
 
-                <h3 className="mt-5 text-3xl font-bold text-[#1f2937]">
-                  18
+                <h3 className="mt-5 text-1xl font-bold text-[#1f2937]">
+                  Set
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-600">
@@ -158,8 +158,8 @@ export default function Home() {
                   </span>
                 </div>
 
-                <h3 className="mt-5 text-3xl font-bold text-[#1f2937]">
-                  KES 94M
+                <h3 className="mt-5 text-1xl font-bold text-[#1f2937]">
+                  Manage
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-600">
@@ -176,8 +176,8 @@ export default function Home() {
                   </span>
                 </div>
 
-                <h3 className="mt-5 text-3xl font-bold text-[#1f2937]">
-                  KES 31M
+                <h3 className="mt-5 text-1xl font-bold text-[#1f2937]">
+                  Track
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-600">

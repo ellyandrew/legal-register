@@ -15,7 +15,7 @@ import {
   BookOpen,
   Shield,
   CalendarClock,
-  TrendingUp,
+  TrendingUp, ArrowUpRight
 } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/hooks/useAuth"
@@ -178,9 +178,27 @@ export default function LegalDashboard() {
 
             <ul className="text-sm space-y-1 text-gray-600">
 
-              <li>• Update case status</li>
-              <li>• Add hearing notes</li>
-              <li>• Upload case documents</li>
+              <li>
+                <QuickButton
+                  title="Update Cases Status"
+                  icon={Gavel}
+                  href="/register/cases/list"
+                />
+              </li>
+              <li>
+                <QuickButton
+                  title="Add Hearing Notes"
+                  icon={CalendarClock}
+                  href="/register/hearings/details"
+                />
+              </li>
+              <li>
+                <QuickButton
+                  title="Upload Case Documents"
+                  icon={FileText}
+                  href="/register/cases/list"
+                />
+              </li>
 
             </ul>
 
@@ -279,5 +297,51 @@ function InfoCard({ label, value, icon: Icon }: any) {
       <Icon className="text-gray-600" size={20} />
 
     </div>
+  )
+}
+
+
+/* QUICK ACTION BUTTON */
+function QuickButton({
+  title,
+  icon: Icon,
+  href,
+}: {
+  title: string
+  icon: any
+  href: string
+}) {
+
+  return (
+    <a
+      href={href}
+      className="flex items-center justify-between border border-[#edf0f2] rounded-2xl px-5 py-4 hover:bg-[#f8fafc] transition group"
+    >
+
+      <div className="flex items-center gap-4">
+
+        <div className="w-11 h-11 rounded-xl bg-[#546512]/10 flex items-center justify-center">
+
+          <Icon
+            size={20}
+            className="text-[#546512]"
+          />
+
+        </div>
+
+        <span className="font-medium text-[#1f2937]">
+
+          {title}
+
+        </span>
+
+      </div>
+
+      <ArrowUpRight
+        size={18}
+        className="text-gray-400 group-hover:text-[#546512] transition"
+      />
+
+    </a>
   )
 }

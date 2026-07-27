@@ -15,7 +15,7 @@ import {
   ArrowUpRight,
   Activity,
   FileText,
-  BarChart3,
+  BarChart3, FileClock, Settings,
 } from "lucide-react"
 import DashboardSkeleton2 from "@/components/ui/DashboardSkeleton2"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -416,7 +416,7 @@ export default function SuperAdminDashboard() {
 
               <p className="text-sm text-gray-500 mt-1">
 
-                Frequently used legal operations
+                Your Frequently used operations
 
               </p>
 
@@ -432,27 +432,27 @@ export default function SuperAdminDashboard() {
           <div className="mt-6 space-y-4">
 
             <QuickButton
-              title="Register New Case"
-              icon={Scale}
-              href="/dashboard/cases/create"
+              title="View Log Details"
+              icon={FileClock}
+              href="/register/audit-logs/details"
             />
 
             <QuickButton
-              title="Schedule Hearing"
-              icon={CalendarClock}
-              href="/dashboard/hearings/create"
+              title="Manage Users Roles"
+              icon={ShieldCheck}
+              href="/register/settings/roles/details"
             />
 
             <QuickButton
-              title="Generate Litigation Report"
-              icon={FileText}
-              href="/dashboard/reports"
+              title="Account Settings"
+              icon={Settings}
+              href="/register/settings/details"
             />
 
             <QuickButton
               title="Manage Legal Officers"
               icon={Users}
-              href="/dashboard/users"
+              href="/register/settings/users/list"
             />
 
           </div>
