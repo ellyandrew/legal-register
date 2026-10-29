@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 import { hasPermission } from "@/lib/permissions"
 import { formatText } from "@/lib/helper/formatText"
@@ -148,9 +148,9 @@ export async function POST(req: Request) {
     // LOG ACTIVITY
     await logActivity({
       userId: actorId,
-      action: "CREATED_USER",
-      entity: EntityType.ACTIVITY,
-      description: `Created user ${user.full_name} (${user.email}) with role ${formatText(roleRecord.name)}`,
+      action: EventAction.CREATE,
+      entity: EntityType.USER,
+      description: `Created user ${formatText(user.full_name)} of email (${user.email}) with role ${formatText(roleRecord.name)}`,
       req
     })
 

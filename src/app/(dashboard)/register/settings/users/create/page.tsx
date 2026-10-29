@@ -133,10 +133,9 @@ export default function CreateLegalUserPage() {
 
       const data = await res.json()
 
-      if (!res.ok) {
-        throw new Error(
-          data.error || "Failed to create user"
-        )
+      if (!res.ok || !data.success) {
+        toast(data.message, "error")
+        return
       }
 
       toast(
