@@ -32,6 +32,19 @@ import LocationFilter from "@/components/forms/LocationFilter"
 import { getHearingStatus, getHearingStatusBadge, getHearingStatusLabel } from "@/lib/helper/getHearingStatus"
 import { formatTime12h } from "@/lib/helper/formatTime"
 import { formatText } from "@/lib/helper/formatText"
+import Select from "@/components/forms/Select"
+
+const COURT_TYPES = [
+  "Supreme Court",
+  "Court of Appeal",
+  "High Court",
+  "Employment and Labour Relations Court",
+  "Environment and Land Court",
+  "Magistrate Court",
+  "Kadhi Court",
+  "Tribunal",
+  "Small Claims Court",
+] as const
 
 export default function HearingsPage() {
 
@@ -51,7 +64,7 @@ export default function HearingsPage() {
 
   const [filters, setFilters] = useState({
     search: "",
-    courtLevel: "",
+    courtType: "",
     status: "",
     fromDate: "",
     toDate: "",
@@ -66,7 +79,7 @@ export default function HearingsPage() {
 
       const params = new URLSearchParams({
         search: filters.search || "",
-        courtLevel: filters.courtLevel || "",
+        courtType: filters.courtType || "",
         status: filters.status || "",
         fromDate: filters.fromDate || "",
         toDate: filters.toDate || "",
@@ -106,7 +119,7 @@ export default function HearingsPage() {
   }, [
     filters.page,
     filters.search,
-    filters.courtLevel,
+    filters.courtType,
     filters.status,
     filters.fromDate,
     filters.toDate,
@@ -126,7 +139,7 @@ export default function HearingsPage() {
 
     setFilters({
       search: "",
-      courtLevel: "",
+      courtType: "",
       status: "",
       fromDate: "",
       toDate: "",
@@ -207,24 +220,26 @@ export default function HearingsPage() {
 
           </div>
 
-          <select
-            value={filters.courtLevel}
-            onChange={(e) =>
-              setFilters((prev) => ({
-                ...prev,
-                courtLevel: e.target.value,
-              }))
-            }
-            className="border border-gray-300 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#546512]"
-          >
-            <option value="">All Courts</option>
-            <option value="SMALL_CLAIMS_COURT">Small Claims Court</option>
-            <option value="MAGISTRATES_COURT">Magistrates Court</option>
-            <option value="HIGH_COURT">High Court</option>
-            <option value="COURT_OF_APPEAL">Court of Appeal</option>
-            <option value="SUPREME_COURT">Supreme Court</option>
-            <option value="NATIONAL_ENVIRONMENTAL_TRIBUNAL">National Environmental Tribunal</option>
-          </select>
+          <div>
+            <Select
+              icon={Gavel}
+              label=""
+              name="courtType"
+              placeholder="- select court level -"
+              value={filters.courtType}
+              onChange={(e) =>
+                setFilters(prev => ({
+                  ...prev,
+                  courtType: e.target.value,
+                  page: 1,
+                }))
+              }
+              options={COURT_TYPES.map((type) => ({
+                label: type,
+                value: type,
+              }))}
+            />
+          </div>
 
           <select
             value={filters.status}
@@ -307,7 +322,7 @@ export default function HearingsPage() {
             <thead className="bg-[#f8f8f3] border-b border-gray-200">
               <tr className="text-left text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-6 py-4 font-semibold">Case Reference</th>
-                <th className="px-6 py-4 font-semibold">Parties</th>
+                <th className="px-6 py-4 font-semibold">Case Type</th>
                 <th className="px-6 py-4 font-semibold">Court</th>
                 <th className="px-6 py-4 font-semibold">Hearing Details</th>
                 <th className="px-6 py-4 font-semibold">Assigned Officer</th>
@@ -368,7 +383,7 @@ export default function HearingsPage() {
                       <td className="px-6 py-5 align-top">
                         <div className="max-w-[320px]">
                           <p className="font-medium text-gray-800 text-sm leading-5">
-                            {item.case?.primary_party}
+                            {formatText(item.case?.cluster?.name)}
                           </p>
                         </div>
                       </td>
@@ -378,10 +393,10 @@ export default function HearingsPage() {
                           <Landmark size={16} className="text-gray-400 mt-0.5" />
                           <div>
                             <p className="text-sm font-medium text-gray-700">
-                              {formatText(item.case?.court_level)}
+                              {formatText(item.case?.courts?.court_type)}
                             </p>
                             <p className="text-xs text-gray-500">
-                              {item.case?.court_station}
+                              {item.case?.courts?.court_name}
                             </p>
                           </div>
                         </div>
@@ -420,7 +435,7 @@ export default function HearingsPage() {
                       <td className="px-6 py-5 align-top">
                         <span
                           className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-medium
-  ${getHearingStatusBadge(status)}`}
+                          ${getHearingStatusBadge(status)}`}
                         >
                           {getHearingStatusLabel(status)}
                         </span>
@@ -429,7 +444,7 @@ export default function HearingsPage() {
                       <td className="px-6 py-5 align-top">
                         <div className="flex justify-end items-center gap-2">
                           <Link
-                            href={`/register/cases/details/${item.case?.case_id}`}
+                            href={`/register/cases/details/${item.case?.public_id}`}
                             className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-[#546512] hover:text-white hover:border-[#546512] transition"
                           >
                             <MoreHorizontal size={16} />

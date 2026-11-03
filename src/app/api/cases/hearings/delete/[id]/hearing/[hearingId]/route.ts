@@ -8,7 +8,7 @@ import { hasPermission } from "@/lib/permissions"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 
 import { formatText } from "@/lib/helper/formatText"
 
@@ -43,12 +43,12 @@ req: NextRequest,
         const { id } = await context.params
         const { hearingId } = await context.params
 
-        const caseId = BigInt(id)
+        const caseId = id
         const hearingIdBigInt = BigInt(hearingId)
         const userId = BigInt(session.user.id)
 
         const existingCase = await prisma.cases_tbl.findUnique({
-            where: { case_id: caseId },
+            where: { public_id: caseId },
         })
 
         if (!existingCase) {
@@ -78,9 +78,9 @@ req: NextRequest,
 
         await logActivity({
               userId,
-              action: "DELETED_HEARING",
-              entity: EntityType.CASE,
-              entityId: caseId,
+              action: EventAction.DELETE,
+              entity: EntityType.HEARING,
+              entityId: hearingIdBigInt,
               description: `Deleted ${new Date(hearing?.hearing_date).toLocaleDateString()} hearing of case ${existingCase.case_number}`,
               req,
             })

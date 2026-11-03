@@ -7,7 +7,7 @@ import {
   MessageSquareMore,
   Gavel,
   ScrollText,
-  CheckCircle2,
+  CheckCircle2, History
 } from "lucide-react"
 
 export default function CaseStageBadge({
@@ -17,6 +17,13 @@ export default function CaseStageBadge({
 }) {
 
   const config = {
+    DRAFT: {
+      label: "Draft",
+      icon: <History size={14} />,
+      className:
+        "bg-orange-100 text-orange-700",
+    },
+
     PENDING: {
       label: "Pending",
       icon: <Clock3 size={14} />,

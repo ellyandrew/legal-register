@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 
 export async function PUT(
   req: Request,
@@ -78,9 +78,9 @@ export async function PUT(
     if (changes.length > 0) {
       await logActivity({
         userId: actingId,
-        action: "UPDATED_USER",
+        action: EventAction.UPDATE,
         entityId: userId,
-        entity: EntityType.ACTIVITY,
+        entity: EntityType.USER,
         description: `updated user location`,
         meta: { changes },
         req,

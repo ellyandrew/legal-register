@@ -10,7 +10,7 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 import { logActivity } from "@/lib/logger"
 import { diffCases } from "@/lib/diff/caseDiff"
 
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 
 import { formatText } from "@/lib/helper/formatText"
 
@@ -52,14 +52,14 @@ export async function PUT(
 
     const { id } = await context.params
 
-    const caseId = BigInt(id)
+    const caseId = id
     const userId = BigInt(session.user.id)
     const body = await req.json()
     const newStatus = body.status
 
     const existing = await prisma.cases_tbl.findUnique({
       where: {
-        case_id: caseId,
+        public_id: caseId,
       },
     })
 
@@ -91,16 +91,16 @@ export async function PUT(
 
     await prisma.cases_tbl.update({
       where: {
-        case_id: caseId,
+        case_id: existing.case_id,
       },
       data: newData,
     })
 
     await logActivity({
       userId,
-      action: "STATUS_UPDATED",
+      action: EventAction.UPDATE,
       entity: EntityType.CASE,
-      entityId: caseId,
+      entityId: existing.case_id,
       description:
         `Updated case status to ${formatText(newStatus)}`,
       meta: {

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 import { hasPermission } from "@/lib/permissions"
 import { formatText } from "@/lib/helper/formatText"
@@ -38,8 +38,8 @@ export async function POST(req: Request) {
     // Log activity
     await logActivity({
       userId: userId,
-      entity: EntityType.ACTIVITY,
-      action: "CREATED_ROLE",
+      entity: EntityType.ROLE,
+      action: EventAction.CREATE,
       description: `Created new role: ${formatText(name)}`,
       req
     })

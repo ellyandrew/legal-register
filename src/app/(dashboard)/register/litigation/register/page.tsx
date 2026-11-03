@@ -17,7 +17,7 @@ import {
   MoreHorizontal,
   CalendarDays,
   Landmark,
-  X
+  X, Gavel
 } from "lucide-react"
 
 import { useToast } from "@/components/ui/Toast"
@@ -28,12 +28,26 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 import { useAuth } from "@/hooks/useAuth"
 
 import LocationFilter from "@/components/forms/LocationFilter"
+import ClusterSelect from "@/components/forms/ClusterSelect"
+import Select from "@/components/forms/Select"
 
 import CaseTypeBadge from "@/components/ui/CaseTypeBadge"
 import CaseStageBadge from "@/components/ui/CaseStageBadge"
 import CaseStatusBadge from "@/components/ui/CaseStatusBadge"
 import { formatText } from "@/lib/helper/formatText"
 import { formatDate } from "@/lib/helper/formatDate"
+
+const COURT_TYPES = [
+  "Supreme Court",
+  "Court of Appeal",
+  "High Court",
+  "Employment and Labour Relations Court",
+  "Environment and Land Court",
+  "Magistrate Court",
+  "Kadhi Court",
+  "Tribunal",
+  "Small Claims Court",
+] as const
 
 export default function LitigationRegisterPage() {
 
@@ -57,7 +71,7 @@ export default function LitigationRegisterPage() {
     search: "",
     caseType: "",
     status: "",
-    courtLevel: "",
+    courtType: "",
     region: "",
     station: "",
     fromDate: "",
@@ -73,7 +87,7 @@ export default function LitigationRegisterPage() {
         search: filters.search || "",
         caseType: filters.caseType || "",
         status: filters.status || "",
-        courtLevel: filters.courtLevel || "",
+        courtType: filters.courtType || "",
         region_id: filters.region || "",
         station_id: filters.station || "",
         fromDate: filters.fromDate || "",
@@ -109,7 +123,7 @@ export default function LitigationRegisterPage() {
     filters.search,
     filters.caseType,
     filters.status,
-    filters.courtLevel,
+    filters.courtType,
     filters.region,
     filters.station,
     filters.fromDate,
@@ -124,13 +138,20 @@ export default function LitigationRegisterPage() {
     }))
   }, [])
 
+  const handleClusterChange = useCallback((value: any) => {
+    setFilters(prev => ({
+      ...prev,
+      caseType: value?.cluster_id ? String(value.cluster_id) : "",
+    }))
+  }, [])
+
   const resetFilters = () => {
 
     setFilters({
       search: "",
       caseType: "",
       status: "",
-      courtLevel: "",
+      courtType: "",
       region: "",
       station: "",
       fromDate: "",
@@ -220,20 +241,13 @@ export default function LitigationRegisterPage() {
           </div>
 
           {/* CASE TYPE */}
-          <select
-            value={filters.caseType}
-            onChange={(e) =>
-              setFilters((prev) => ({
-                ...prev,
-                caseType: e.target.value,
-              }))
-            }
-            className="border border-gray-300 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#546512]"
-          >
-            <option value="">All Case Types</option>
-            <option value="LITIGATION_CASE">Litigation Case</option>
-            <option value="WILDLIFE_DAMAGE_CLAIM">Wildlife Damage Claim</option>
-          </select>
+          <div>
+            <ClusterSelect
+              label=""
+              resetKey={resetKey}
+              onChange={handleClusterChange}
+            />
+          </div>
 
           {/* STATUS */}
           <select
@@ -252,24 +266,26 @@ export default function LitigationRegisterPage() {
           </select>
 
           {/* COURT */}
-          <select
-            value={filters.courtLevel}
-            onChange={(e) =>
-              setFilters((prev) => ({
-                ...prev,
-                courtLevel: e.target.value,
-              }))
-            }
-            className="border border-gray-300 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#546512]"
-          >
-            <option value="">All Courts</option>
-            <option value="SMALL_CLAIMS_COURT">Small Claims Court</option>
-            <option value="MAGISTRATES_COURT">Magistrates Court</option>
-            <option value="HIGH_COURT">High Court</option>
-            <option value="COURT_OF_APPEAL">Court of Appeal</option>
-            <option value="SUPREME_COURT">Supreme Court</option>
-            <option value="NATIONAL_ENVIRONMENTAL_TRIBUNAL">National Environmental Tribunal</option>
-          </select>
+          <div>
+            <Select
+              icon={Gavel}
+              label=""
+              name="courtType"
+              placeholder="- select court level -"
+              value={filters.courtType}
+              onChange={(e) =>
+                setFilters(prev => ({
+                  ...prev,
+                  courtType: e.target.value,
+                  page: 1,
+                }))
+              }
+              options={COURT_TYPES.map((type) => ({
+                label: type,
+                value: type,
+              }))}
+            />
+          </div>
 
           <div className="xl:col-span-2">
             <LocationFilter
@@ -412,16 +428,8 @@ export default function LitigationRegisterPage() {
                       <td className="px-6 py-5 align-top">
                         <div className="space-y-2 max-w-[320px]">
                           <p className="font-medium text-gray-800 text-sm leading-5">
-                            {item.primary_party}
+                            {formatText(item.cluster?.name)}
                           </p>
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className="bg-blue-50 text-blue-700 border border-blue-100 px-2 py-1 rounded-lg">
-                              {formatText(item.case_type)}
-                            </span>
-                            <span className="bg-gray-50 text-gray-700 border border-gray-200 px-2 py-1 rounded-lg">
-                              {formatText(item.case_stage)}
-                            </span>
-                          </div>
                         </div>
                       </td>
 
@@ -430,10 +438,10 @@ export default function LitigationRegisterPage() {
                           <Landmark size={16} className="text-gray-400 mt-0.5" />
                           <div>
                             <p className="text-sm font-medium text-gray-700">
-                              {formatText(item.court_level)}
+                              {formatText(item.courts?.court_name)}
                             </p>
                             <p className="text-xs text-gray-500">
-                              {item.court_station}
+                              {item.courts?.court_type}
                             </p>
                           </div>
                         </div>
@@ -467,7 +475,7 @@ export default function LitigationRegisterPage() {
                         <div className="flex justify-end items-center gap-2">
                           {can(PERMISSIONS.VIEW_CASE) && (
                           <Link
-                            href={`/register/cases/details/${item.case_id}`}
+                            href={`/register/cases/details/${item.public_id}`}
                             className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-[#546512] hover:text-white hover:border-[#546512] transition"
                           >
                             <MoreHorizontal size={16} />

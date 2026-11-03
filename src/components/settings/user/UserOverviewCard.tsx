@@ -150,7 +150,7 @@ export default function UserOverviewCard({
         <Detail
           icon={<User size={16} />}
           label="Full Name"
-          value={user.full_name}
+          value={user?.full_name}
         />
 
         <Detail

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { authOptions } from "@/lib/auth"
 
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 
 import { logActivity } from "@/lib/logger"
 import { hasPermission } from "@/lib/permissions"
@@ -112,9 +112,9 @@ export async function POST(req: NextRequest) {
     await logActivity({
       userId: actingId,
 
-      action: "CREATED_CLUSTER",
+      action: EventAction.CREATE,
 
-      entity: EntityType.ACTIVITY,
+      entity: EntityType.CLUSTER,
 
       description:
         `Created legal cluster ${cluster.code}`,

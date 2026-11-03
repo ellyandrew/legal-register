@@ -36,16 +36,16 @@ export async function GET(req: NextRequest) {
         const { searchParams } = new URL(req.url)
 
         const search = searchParams.get("search")?.trim() || ""
-        const caseType = searchParams.get("caseType") || ""
+        const caseType = Number(searchParams.get("caseType") || "")
         const status = searchParams.get("status") || ""
-        const courtLevel = searchParams.get("courtLevel") || ""
+        const courtType = searchParams.get("courtType") || ""
         const region = Number(searchParams.get("region_id") || "")
         const station = Number(searchParams.get("station_id") || "")
         const fromDate = searchParams.get("fromDate")
         const toDate = searchParams.get("toDate")
 
-        const page = Number(searchParams.get("page") || 1 )
-        const limit = Number(searchParams.get("limit") || 10 )
+        const page = Number(searchParams.get("page") || 1)
+        const limit = Number(searchParams.get("limit") || 10)
 
         const skip = (page - 1) * limit
 
@@ -95,19 +95,24 @@ export async function GET(req: NextRequest) {
         // Filters
 
         if (caseType) {
-            where.case_type = caseType
+            where.cluster_id = caseType
         }
 
         if (status) {
             where.status = status
         }
 
-        if (courtLevel) {
-            where.court_level = courtLevel
+        // COURT TYPE FILTER
+        if (courtType) {
+            where.courts = {
+                is: {
+                    court_type: courtType,
+                },
+            }
         }
 
         if (region) {
-           where.region_id = region 
+            where.region_id = region
         }
 
         if (station) {
@@ -129,36 +134,20 @@ export async function GET(req: NextRequest) {
                         contains: search
                     },
                 },
-
-                {
-                    primary_party: {
-                        contains: search
-                    },
-                },
-
-                {
-                    parties: {
-                        some: {
-                            name: {
-                                contains: search,
-                            },
-                        },
-                    },
-                },
             ]
         }
 
         // Location filter
-        if (isHOD) {
-            // no restriction
-        }
-        else if (isRegionalOfficer) {
-            where.region_id = activeUser.region_id
-        }
+        // if (isHOD) {
+        //     // no restriction
+        // }
+        // else if (isRegionalOfficer) {
+        //     where.region_id = activeUser.region_id
+        // }
 
-        else if (isLegalOfficer || isClerk) {
-            where.station_id = activeUser.station_id
-        }
+        // else if (isLegalOfficer || isClerk) {
+        //     where.station_id = activeUser.station_id
+        // }
 
         // Date range
         if (fromDate || toDate) {
@@ -198,19 +187,32 @@ export async function GET(req: NextRequest) {
                         }
                     },
 
+                    cluster: {
+                        select: {
+                            cluster_id: true,
+                            name: true,
+                        },
+                    },
+
+                    courts: {
+                        select: {
+                            court_id: true,
+                            court_type: true,
+                            court_name: true,
+                        },
+                    },
+
+                    assignedTo: {
+                        select: {
+                            full_name: true,
+                        },
+                    },
+
+
                     parties: {
                         select: {
                             party_id: true,
                             name: true,
-                            type: true,
-                        },
-                    },
-
-                    advocates: {
-                        select: {
-                            advocate_id: true,
-                            name: true,
-                            side: true,
                         },
                     },
                 },

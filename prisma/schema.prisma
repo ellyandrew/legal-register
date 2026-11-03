@@ -12,6 +12,7 @@ datasource db {
 //---------------------------------------------------------------------------------------------
 
 enum CaseStage {
+  DRAFT
   PENDING
   EDIT
   FILED
@@ -22,6 +23,7 @@ enum CaseStage {
 }
 
 enum CaseStatus {
+  DRAFT
   ACTIVE_PRE_TRIAL
   ACTIVE_HEARING
   ACTIVE_AWAITING_JUDGMENT
@@ -232,43 +234,37 @@ model cases_tbl {
   public_id        String @unique @default(uuid())
   reference_number String @unique
 
-  //link 
   related_case_id BigInt?
-
-  related_case cases_tbl? @relation("RelatedCases", fields: [related_case_id], references: [case_id])
 
   case_number String @unique
 
-  //wildlife
-  incident_type   String?
-  nature_of_claim String?
-
-  //litigation
   cause_of_action String?
 
-  case_stage CaseStage  @default(PENDING)
-  status     CaseStatus @default(ACTIVE_PRE_TRIAL)
+  case_stage CaseStage  @default(DRAFT)
+  status     CaseStatus @default(DRAFT)
 
-  cluster_id Int?
-  cluster    cluster_tbl? @relation(fields: [cluster_id], references: [cluster_id])
+  cluster_id Int
 
   region_id  Int
   station_id Int
-  region     region_tbl  @relation(fields: [region_id], references: [region_id])
-  station    station_tbl @relation(fields: [station_id], references: [station_id])
 
   created_by_id  BigInt?
   assigned_to_id BigInt?
 
-  createdBy  user_tbl? @relation("CreatedCases", fields: [created_by_id], references: [user_id])
-  assignedTo user_tbl? @relation("AssignedCases", fields: [assigned_to_id], references: [user_id])
-
-  court_id Int
+  court_id Int?
 
   date_filed DateTime
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+
+  related_case cases_tbl? @relation("RelatedCases", fields: [related_case_id], references: [case_id])
+  cluster    cluster_tbl @relation(fields: [cluster_id], references: [cluster_id])
+  region     region_tbl  @relation(fields: [region_id], references: [region_id])
+  station    station_tbl @relation(fields: [station_id], references: [station_id])
+  createdBy  user_tbl? @relation("CreatedCases", fields: [created_by_id], references: [user_id])
+  assignedTo user_tbl? @relation("AssignedCases", fields: [assigned_to_id], references: [user_id])
 
   parties party_tbl[]
 
@@ -282,7 +278,7 @@ model cases_tbl {
 
   linked_cases      cases_tbl[] @relation("RelatedCases")
 
-  courts            court_tbl  @relation(fields: [court_id], references: [court_id])
+  courts            court_tbl?  @relation(fields: [court_id], references: [court_id])
 
   @@index([court_id, status])
   @@index([case_stage])
@@ -306,11 +302,14 @@ model party_tbl {
 
   party_level String?
   name        String
-  id_number   String
+  id_number   String?
   phone       String?
 
   party_type String
   party_side String
+
+  is_initiator Boolean @default(false)
+  is_kws Boolean @default(false)
 
   case cases_tbl @relation(fields: [case_id], references: [case_id], onDelete: Cascade)
 
@@ -319,6 +318,8 @@ model party_tbl {
   @@index([case_id])
   @@index([name])
   @@index([party_type])
+  @@index([id_number])
+  @@unique([case_id, party_type, party_level])
 }
 
 model advocates_tbl {
@@ -353,12 +354,13 @@ model case_advocate_tbl {
 
   is_external Boolean @default(false)
 
-  case_party party_tbl @relation(fields: [party_id], references: [party_id])
+  case_party party_tbl @relation(fields: [party_id], references: [party_id], onDelete: Cascade)
 
   advocate advocates_tbl? @relation(fields: [advocate_id], references: [advocate_id])
 
   @@index([party_id])
   @@index([advocate_id])
+  @@unique([party_id, advocate_id])
 }
 
 model CaseFinancial {

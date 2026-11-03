@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 
 export async function POST(req: Request) {
   try {
@@ -43,8 +43,8 @@ export async function POST(req: Request) {
 
     await logActivity({
           userId: BigInt(user.user_id),
-          action: "PASSWORD_CHANGED",
-          entity: EntityType.ACTIVITY,
+          action: EventAction.UPDATE,
+          entity: EntityType.PASSWORD_RESET,
           description: `Changed default password`,
           req,
         })

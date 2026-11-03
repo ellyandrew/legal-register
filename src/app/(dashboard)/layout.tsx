@@ -24,6 +24,7 @@ import {
   UserCircle2,
   PanelLeftClose,
   PanelLeftOpen,
+  FileUp,
 } from "lucide-react"
 
 import {

@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Network } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import { Network, AlertCircle } from "lucide-react"
+import Select from "@/components/forms/Select"
 
-type Cluster = {
+export type Cluster = {
   cluster_id: number
   name: string
-  description: string
 }
 
 type Props = {
@@ -22,102 +22,162 @@ export default function ClusterSelect({
   resetKey,
   value,
 }: Props) {
-
   const [clusters, setClusters] = useState<Cluster[]>([])
-  const [clusterId, setClusterId] = useState<string>(
-    value ? String(value) : ""
+  const [clusterId, setClusterId] = useState(
+    value != null ? String(value) : ""
   )
-
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
   // FETCH CLUSTERS
   useEffect(() => {
+    let cancelled = false
 
-    if (clusters.length > 0) return
+    async function fetchClusters() {
+      setLoading(true)
+      setError("")
 
-    setLoading(true)
+      try {
+        const res = await fetch("/api/forms/courts/clusters-active", {
+          cache: "no-store",
+        })
 
-    fetch("/api/settings/clusters/list")
-      .then(res => res.json())
-      .then((data) => {
-        setClusters(data?.clusters || [])
-      })
-      .catch((err) => {
-        console.error("Failed to fetch clusters", err)
-      })
-      .finally(() => setLoading(false))
+        if (!res.ok) {
+          throw new Error("Failed to load clusters. Please try again.")
+        }
 
-  }, [])
+        const data = await res.json()
 
-  // HANDLE CHANGE
-  useEffect(() => {
-
-    if (!clusterId) {
-      onChange(null)
-      return
+        if (!cancelled) {
+          setClusters(Array.isArray(data?.clusters) ? data.clusters : [])
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "An unexpected error occurred while loading clusters."
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
     }
 
-    const selected = clusters.find(
-      c => c.cluster_id === Number(clusterId)
-    )
+    fetchClusters()
 
-    onChange(selected || null)
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
-  }, [clusterId, clusters])
+  // SYNCHRONIZE VALUE FROM PARENT
+  useEffect(() => {
+    setClusterId(value != null ? String(value) : "")
+  }, [value])
 
-  // RESET
+  // RESET SELECTION
   useEffect(() => {
     setClusterId("")
   }, [resetKey])
 
-  return (
-    <div className="space-y-2 w-full">
+  // HANDLE SELECTION
+  const handleChange = useCallback(
+    (nextId: string) => {
+      setClusterId(nextId)
 
-      {/* LABEL */}
+      if (!nextId) {
+        onChange(null)
+        return
+      }
+
+      const selected = clusters.find(
+        (item) => item.cluster_id === Number(nextId)
+      )
+
+      onChange(selected ?? null)
+    },
+    [clusters, onChange]
+  )
+
+  // KEEP PARENT STATE SYNCHRONIZED WHEN CLUSTERS LOAD
+  useEffect(() => {
+    if (!clusterId) return
+
+    const selected = clusters.find(
+      (item) => item.cluster_id === Number(clusterId)
+    )
+
+    if (selected) {
+      onChange(selected)
+    }
+  }, [clusters, clusterId, onChange])
+
+  const selectedCluster = clusters.find(
+    (item) => item.cluster_id === Number(clusterId)
+  )
+
+  return (
+    <div className="w-full space-y-2">
       <label className="mb-1 block font-medium text-[#546512]">
         {label}
       </label>
 
-      {/* SELECT */}
       <div className="relative">
-
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#546512]">
+        <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#546512]">
           <Network size={18} />
         </div>
 
         <select
           value={clusterId}
-          onChange={(e) => setClusterId(e.target.value)}
-          disabled={loading}
+          onChange={(e) => handleChange(e.target.value)}
+          disabled={loading || !!error}
           className="
             w-full rounded-xl border border-gray-300 bg-white
-            py-2 pl-10 pr-4 text-sm shadow-sm
-            focus:outline-none focus:ring-2 focus:ring-[#546512]/20
-            focus:border-[#546512]
-            disabled:bg-gray-100 disabled:cursor-not-allowed
+            py-3 pl-10 pr-4 text-sm shadow-sm
+            focus:border-[#546512] focus:outline-none
+            focus:ring-2 focus:ring-[#546512]/20
+            disabled:cursor-not-allowed disabled:bg-gray-100
           "
         >
           <option value="">
             {loading
               ? "Loading clusters..."
-              : "- select cluster -"}
+              : error
+                ? "Clusters unavailable"
+                : "- select cluster -"}
           </option>
 
-          {clusters.map((cluster) => (
+          {clusters.map((item) => (
             <option
-              key={cluster.cluster_id}
-              value={cluster.cluster_id}
+              key={item.cluster_id}
+              value={item.cluster_id}
             >
-              {cluster.name}
+              {item.name}
             </option>
           ))}
         </select>
       </div>
 
-      {/* HELPER TEXT */}
-      {/* <p className="text-xs text-gray-500">
-        Select the legal cluster/category assigned to this case.
-      </p> */}
+      {error && (
+        <div className="flex items-start gap-2 text-sm text-red-600">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setError("")
+              setClusters([])
+              // Reload the component to retry the request if necessary.
+            }}
+            className="font-medium underline"
+          >
+            Check again
+          </button>
+        </div>
+      )}
     </div>
   )
 }

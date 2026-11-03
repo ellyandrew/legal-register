@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/logger"
 import { diffCases } from "@/lib/diff/caseDiff"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 
 export async function PUT(
   req: NextRequest,
@@ -34,14 +35,14 @@ export async function PUT(
 
     const { id, hearingId } = await context.params
 
-    const caseId = BigInt(id)
+    const caseId = id
     const hearing_id = BigInt(hearingId)
     const userId = BigInt(session.user.id)
 
     const body = await req.json()
 
     const existingCase = await prisma.cases_tbl.findUnique({
-      where: { case_id: caseId },
+      where: { public_id: caseId },
     })
 
     if (!existingCase) {
@@ -96,9 +97,9 @@ export async function PUT(
 
     await logActivity({
       userId,
-      action: "HEARING_UPDATED",
-      entity: "CASE",
-      entityId: caseId,
+      action: EventAction.UPDATE,
+      entity: EntityType.HEARING,
+      entityId: hearing_id,
       description: `Updated hearing details`,
       meta: {
         changes,

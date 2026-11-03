@@ -23,6 +23,7 @@ import { usePermissions } from "@/hooks/usePermissions"
 import DashboardSkeleton from "@/components/ui/DashboardSkeleton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useToast } from "@/components/ui/Toast"
+import DashboardStatCard from "./DashboardStatCard"
 
 export default function LegalDashboard() {
 
@@ -265,39 +266,11 @@ function Section({
 }
 
 function KPI({ label, value, icon: Icon }: any) {
-  return (
-    <div className="p-4 border rounded-xl bg-white flex items-center justify-between">
-
-      <div>
-
-        <p className="text-sm text-gray-500">{label}</p>
-
-        <p className="text-sm font-bold text-gray-800">{value}</p>
-
-      </div>
-
-      <Icon className="text-[#546512]" />
-
-    </div>
-  )
+  return <DashboardStatCard label={label} value={value} icon={Icon} />
 }
 
 function InfoCard({ label, value, icon: Icon }: any) {
-  return (
-    <div className="p-4 rounded-xl border bg-gray-50 flex items-center justify-between">
-
-      <div>
-
-        <p className="text-xs text-gray-500">{label}</p>
-
-        <p className="text-lg font-semibold text-gray-800">{value}</p>
-
-      </div>
-
-      <Icon className="text-gray-600" size={20} />
-
-    </div>
-  )
+  return <DashboardStatCard label={label} value={value} icon={Icon} />
 }
 
 

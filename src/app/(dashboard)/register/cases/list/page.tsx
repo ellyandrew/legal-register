@@ -15,7 +15,7 @@ import {
   ChevronRight,
   Plus,
   Scale,
-  ClipboardX,
+  ClipboardX, Gavel
 } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
 import { useRouter } from "next/navigation"
@@ -25,10 +25,25 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 import { useAuth } from "@/hooks/useAuth"
 
 import LocationFilter from "@/components/forms/LocationFilter"
+import ClusterSelect from "@/components/forms/ClusterSelect"
 
 import CaseTypeBadge from "@/components/ui/CaseTypeBadge"
 import CaseStageBadge from "@/components/ui/CaseStageBadge"
 import CaseStatusBadge from "@/components/ui/CaseStatusBadge"
+
+import Select from "@/components/forms/Select"
+
+const COURT_TYPES = [
+  "Supreme Court",
+  "Court of Appeal",
+  "High Court",
+  "Employment and Labour Relations Court",
+  "Environment and Land Court",
+  "Magistrate Court",
+  "Kadhi Court",
+  "Tribunal",
+  "Small Claims Court",
+] as const
 
 const formatText = (text: string) =>
   text?.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, l => l.toUpperCase())
@@ -60,6 +75,7 @@ export default function CasesPage() {
 
   const [filters, setFilters] = useState({
     search: "",
+    courtType: "",
     caseType: "",
     status: "",
     stage: "",
@@ -108,6 +124,7 @@ export default function CasesPage() {
   }, [
     filters.page,
     filters.search,
+    filters.courtType,
     filters.caseType,
     filters.status,
     filters.stage,
@@ -123,10 +140,18 @@ export default function CasesPage() {
     }))
   }, [])
 
+  const handleClusterChange = useCallback((value: any) => {
+    setFilters(prev => ({
+      ...prev,
+      caseType: value?.cluster_id ? String(value.cluster_id) : ""
+    }))
+  }, [])
+
   const resetFilters = () => {
 
     setFilters({
       search: "",
+      courtType: "",
       caseType: "",
       status: "",
       stage: "",
@@ -187,7 +212,7 @@ export default function CasesPage() {
 
           {can(PERMISSIONS.CREATE_CASE) && (
             <Link
-              href="/register/cases/create"
+              href="/register/cases/add"
               className="h-11 px-4 rounded-xl bg-[#546512] text-white hover:bg-[#43500e] transition flex items-center gap-2"
             >
               <Plus size={18} />
@@ -211,7 +236,7 @@ export default function CasesPage() {
 
               <input
                 type="text"
-                placeholder="Search reference, case number or party..."
+                placeholder="Search reference or case number..."
                 value={filters.search}
                 onChange={(e) =>
                   setFilters(prev => ({
@@ -227,21 +252,24 @@ export default function CasesPage() {
 
           {/* CASE TYPE */}
           <div>
-            <select
-              value={filters.caseType}
+            <Select
+              icon={Gavel}
+              label=""
+              name="courtType"
+              placeholder="- select court level -"
+              value={filters.courtType}
               onChange={(e) =>
                 setFilters(prev => ({
                   ...prev,
-                  caseType: e.target.value,
+                  courtType: e.target.value,
                   page: 1,
                 }))
               }
-              className="w-full h-11 rounded-xl border border-gray-300 px-3 text-sm outline-none focus:ring-2 focus:ring-[#546512] bg-white"
-            >
-              <option value="">- all case types -</option>
-              <option value="LITIGATION_CASE">Litigation Case</option>
-              <option value="WILDLIFE_DAMAGE_CLAIM">Wildlife Damage Claim</option>
-            </select>
+              options={COURT_TYPES.map((type) => ({
+                label: type,
+                value: type,
+              }))}
+            />
           </div>
 
           {/* STATUS */}
@@ -258,6 +286,8 @@ export default function CasesPage() {
               className="w-full h-11 rounded-xl border border-gray-300 px-3 text-sm outline-none focus:ring-2 focus:ring-[#546512] bg-white"
             >
               <option value="">- all status -</option>
+              <option value="DRAFT">Draft</option>
+              <option value="PENDING">Pending</option>
               <option value="ACTIVE_PRE_TRIAL">Active Pre Trial</option>
               <option value="ACTIVE_HEARING">Active Hearing</option>
               <option value="JUDGMENT_WON">Judgment Won</option>
@@ -280,6 +310,7 @@ export default function CasesPage() {
               className="w-full h-11 rounded-xl border border-gray-300 px-3 text-sm outline-none focus:ring-2 focus:ring-[#546512] bg-white"
             >
               <option value="">All Stages</option>
+              <option value="DRAFT">Draft</option>
               <option value="PENDING">Pending</option>
               <option value="EDIT">Editing</option>
               <option value="FILED">Filed</option>
@@ -290,22 +321,31 @@ export default function CasesPage() {
           </div>
 
           {/* Location */}
-          {isAdmin && (
-            <div className="xl:col-span-2">
-              <LocationFilter
-                label=""
-                resetKey={resetKey}
-                onChange={handleLocationChange}
-              />
-            </div>
-          )}
+          {/* {isAdmin && ( */}
+          <div className="xl:col-span-2">
+            <LocationFilter
+              label=""
+              resetKey={resetKey}
+              onChange={handleLocationChange}
+            />
+          </div>
+          {/* )} */}
+
+          {/* Cluster */}
+          <div>
+            <ClusterSelect
+              label=""
+              resetKey={resetKey}
+              onChange={handleClusterChange}
+            />
+          </div>
 
           <div>
             <button
               onClick={resetFilters}
               className="h-11 px-4 rounded-xl border border-gray-300 hover:border-[#546512] hover:text-[#546512] transition flex items-center gap-2 cursor-pointer"
             >
-              <RotateCcw size={16} />
+              <RotateCcw size={16} /> Reset
             </button>
           </div>
 
@@ -330,10 +370,11 @@ export default function CasesPage() {
             <thead className="bg-[#f7f8f3] border-b border-gray-200">
               <tr className="text-left text-xs text-[#546512]">
                 <th className="px-6 py-4 font-semibold">Reference/CNO</th>
-                <th className="px-6 py-4 font-semibold">Claimant/Plaintiff</th>
+                <th className="px-6 py-4 font-semibold">Case Type</th>
                 <th className="px-6 py-4 font-semibold">Status</th>
                 <th className="px-6 py-4 font-semibold">Court</th>
-                <th className="px-6 py-4 font-semibold">Location</th>
+                <th className="px-6 py-4 font-semibold">Stage</th>
+                <th className="px-6 py-4 font-semibold">Region</th>
                 <th className="px-6 py-4 font-semibold">Date Filed</th>
                 <th className="px-6 py-4 font-semibold text-center">Actions</th>
               </tr>
@@ -344,7 +385,7 @@ export default function CasesPage() {
 
                 Array.from({ length: 8 }).map((_, i) => (
                   <tr key={i} className="border-b border-gray-100">
-                    {Array.from({ length: 9 }).map((__, j) => (
+                    {Array.from({ length: 8 }).map((__, j) => (
                       <td key={j} className="px-6 py-4">
                         <div className="h-4 rounded bg-gray-200 animate-pulse" />
                       </td>
@@ -356,7 +397,7 @@ export default function CasesPage() {
 
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-6 py-16 text-center"
                   >
                     <div className="flex flex-col items-center gap-3 text-gray-400">
@@ -387,43 +428,32 @@ export default function CasesPage() {
                     <td className="px-6 py-5 align-top">
                       <div className="space-y-2 max-w-[320px]">
                         <p className="font-medium text-gray-800 text-sm leading-5">
-                          {item.primary_party}
+                          {formatText(item.cluster?.name)}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <CaseTypeBadge type={item.case_type} />
-                          <CaseStageBadge stage={item.case_stage} />
-                        </div>
                       </div>
                     </td>
 
                     <td className="px-6 py-4">
                       <CaseStatusBadge status={item.status} />
-                      <div className="flex flex-col gap-1 mt-2 text-xs text-gray-600">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-800">
-                            Hearings:
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                            {item._count.hearings}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-800">
-                            Files:
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                            {item._count.attachments}
-                          </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      {formatText(item?.courts?.court_type)}
+                    </td>
+
+                    <td className="px-6 py-4 ">
+                      <CaseStageBadge stage={item.case_stage} />
+                    </td>
+
+                    <td className="px-6 py-5 align-top">
+                      <div className="space-y-2 max-w-[320px]">
+                        <p className="font-medium text-gray-800 text-sm leading-5">
+                          {item.region?.region_name}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          {item.station?.station_name}
                         </div>
                       </div>
-                    </td>
-
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {formatText(item.court_level)}
-                    </td>
-
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {item.region?.region_name} / {item.station?.station_name}
                     </td>
 
                     <td className="px-6 py-4 text-sm text-gray-600">
@@ -434,10 +464,13 @@ export default function CasesPage() {
                       <div className="flex items-center justify-center gap-2">
                         {can(PERMISSIONS.VIEW_CASE) && (
                           <Link
-                            href={`/register/cases/details/${item.case_id}`}
+                            href={
+                              item.status === "DRAFT"
+                                ? `/register/cases/${item.public_id}/register?step=2` : `/register/cases/details/${item.public_id}`
+                            }
                             className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center text-gray-600 hover:border-[#546512] hover:bg-[#546512] hover:text-white transition"
                           >
-                            <Scale size={16} />
+                            {item.status === "DRAFT" ? <Pencil size={16} /> : <Scale size={16} />}
                           </Link>
                         )}
                       </div>

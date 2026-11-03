@@ -8,7 +8,7 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 
 import { logActivity } from "@/lib/logger"
 
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 
 const ROLE_PRIORITY: Record<string, number> = {
   SYSTEM_ADMIN: 7,
@@ -274,8 +274,8 @@ export async function PUT(
 
     await logActivity({
       userId: actingUserId,
-      action: "UPDATED_USER_ROLE",
-      entity: EntityType.ACTIVITY,
+      action: EventAction.UPDATE,
+      entity: EntityType.USER,
       description: `Updated role for ${targetUser.username}`,
       meta: {
         changes

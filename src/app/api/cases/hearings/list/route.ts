@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
         const { searchParams } = new URL(req.url)
 
         const search = searchParams.get("search")?.trim() || ""
-        const courtLevel = searchParams.get("courtLevel") || ""
+        const courtType = searchParams.get("courtType") || ""
         const status = searchParams.get("status") || ""
 
         const region = Number(searchParams.get("region_id") || "")
@@ -98,9 +98,16 @@ export async function GET(req: NextRequest) {
             },
         }
 
-        // Court level
-        if (courtLevel) {
-            where.case.court_level = courtLevel
+        // Court type filter
+        if (courtType) {
+            where.case = {
+                ...where.case,
+                courts: {
+                    is: {
+                        court_type: courtType,
+                    },
+                },
+            }
         }
 
         // Search
@@ -114,12 +121,6 @@ export async function GET(req: NextRequest) {
 
                 {
                     reference_number: {
-                        contains: search,
-                    },
-                },
-
-                {
-                    primary_party: {
                         contains: search,
                     },
                 },
@@ -146,17 +147,17 @@ export async function GET(req: NextRequest) {
         }
 
         // Role restrictions
-        if (!isHOD) {
-            if (isRegionalOfficer) {
-                where.case.region_id =
-                    activeUser.region_id
-            }
+        // if (!isHOD) {
+        //     if (isRegionalOfficer) {
+        //         where.case.region_id =
+        //             activeUser.region_id
+        //     }
 
-            if (isLegalOfficer || isClerk) {
-                where.case.station_id =
-                    activeUser.station_id
-            }
-        }
+        //     if (isLegalOfficer || isClerk) {
+        //         where.case.station_id =
+        //             activeUser.station_id
+        //     }
+        // }
 
         // ---------------------------------------------
         // STATUS FILTER
@@ -232,13 +233,25 @@ export async function GET(req: NextRequest) {
                         case: {
                             select: {
                                 case_id: true,
+                                public_id: true,
                                 case_number: true,
                                 reference_number: true,
-                                primary_party: true,
                                 case_stage: true,
                                 status: true,
-                                court_level: true,
-                                court_station: true,
+
+                                courts: {
+                                    select: {
+                                        court_name: true,
+                                        court_type: true,
+                                    },
+                                },
+
+                                cluster: {
+                                    select: {
+                                        cluster_id: true,
+                                        name: true,
+                                    }
+                                },
 
                                 region: {
                                     select: {

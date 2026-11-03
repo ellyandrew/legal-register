@@ -52,6 +52,8 @@ export default function ViewUserPage() {
 
             const data = await res.json()
 
+            console.log(data)
+
             setUser(data)
 
         } catch (error) {

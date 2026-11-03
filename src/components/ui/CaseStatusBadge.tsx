@@ -9,7 +9,7 @@ import {
   Trophy,
   XCircle,
   Undo2,
-  Lock,
+  Lock, History
 } from "lucide-react"
 
 export default function CaseStatusBadge({
@@ -19,6 +19,13 @@ export default function CaseStatusBadge({
 }) {
 
   const config = {
+    DRAFT: {
+      label: "Incomplete",
+      icon: <History size={14} />,
+      className:
+        "bg-orange-100 text-orange-700",
+    },
+
     ACTIVE_PRE_TRIAL: {
       label: "Active Pre Trial",
       icon: <Activity size={14} />,

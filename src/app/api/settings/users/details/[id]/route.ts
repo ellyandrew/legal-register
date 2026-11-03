@@ -23,14 +23,14 @@ export async function GET(
 
     const { id } = await params
 
-    if (!id || isNaN(Number(id))) {
+    if (!id) {
       return NextResponse.json({ success: false, message: "Invalid user ID" }, { status: 400 })
     }
 
-    const userId = BigInt(id)
+    const userId = id
 
     const user = await prisma.user_tbl.findUnique({
-      where: { user_id: userId },
+      where: { public_id: userId },
 
       include: {
         region: true,
@@ -51,7 +51,9 @@ export async function GET(
             case_id: true,
             case_number: true,
             reference_number: true,
-            case_type: true,
+
+            cluster: true,
+
             case_stage: true,
             status: true,
             createdAt: true,

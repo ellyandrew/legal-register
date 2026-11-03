@@ -7,7 +7,7 @@ import { authOptions } from "@/lib/auth"
 import { logActivity } from "@/lib/logger"
 import { hasPermission } from "@/lib/permissions"
 
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 
 export async function DELETE(
@@ -93,8 +93,8 @@ export async function DELETE(
     // LOG
     await logActivity({
       userId: BigInt(session.user.id),
-      entity: EntityType.ACTIVITY,
-      action: "DELETED_CLUSTER",
+      entity: EntityType.CLUSTER,
+      action: EventAction.DELETE,
       description: `Deleted cluster ${existing.name}`,
       req,
     })

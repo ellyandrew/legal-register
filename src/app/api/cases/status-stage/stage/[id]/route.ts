@@ -10,7 +10,7 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 import { logActivity } from "@/lib/logger"
 import { diffCases } from "@/lib/diff/caseDiff"
 
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 
 import { formatText } from "@/lib/helper/formatText"
 
@@ -52,16 +52,17 @@ export async function PUT(
 
         const { id } = await context.params
 
-        const caseId = BigInt(id)
+        const caseId = id
         const userId = BigInt(session.user.id)
         const body = await req.json()
         const newStage = body.stage
 
         const existing = await prisma.cases_tbl.findUnique({
             where: {
-                case_id: caseId,
+                public_id: caseId,
             },
             select: {
+                case_id: true,
                 case_stage: true,
                 status: true,
             },
@@ -109,7 +110,7 @@ export async function PUT(
 
         await prisma.$transaction(async (tx) => {
             await tx.cases_tbl.update({
-                where: { case_id: caseId },
+                where: { case_id: existing.case_id },
                 data: {
                     case_stage: newStage,
                     status: nextStatus,
@@ -118,7 +119,7 @@ export async function PUT(
             if (newStage === "FILED") {
                 await tx.attachment.updateMany({
                     where: {
-                        case_id: caseId,
+                        case_id: existing.case_id,
                     },
                     data: {
                         status: "FILED",
@@ -129,9 +130,9 @@ export async function PUT(
 
         await logActivity({
             userId,
-            action: "STAGE_UPDATED",
+            action: EventAction.UPDATE,
             entity: EntityType.CASE,
-            entityId: caseId,
+            entityId: existing.case_id,
             description:
                 isReopening
                     ? "Case reopened"

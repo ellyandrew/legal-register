@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 import { hasPermission } from "@/lib/permissions"
 import { formatText } from "@/lib/helper/formatText"
@@ -88,8 +88,8 @@ export async function PUT( req: Request, { params }: { params: Promise<{ id: str
 
     await logActivity({
       userId: actorId,
-      entity: EntityType.ACTIVITY,
-      action: "UPDATED_PERMISSIONS",
+      entity: EntityType.USER,
+      action: EventAction.UPDATE,
       description: `Updated permissions for ${formatText(checking.name)} role`,
       meta: {
         changes

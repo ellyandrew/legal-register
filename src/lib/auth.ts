@@ -3,7 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { logActivity } from "./logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 
 // import { authenticateWithAD } from "@/lib/ad"
 
@@ -96,8 +96,8 @@ export const authOptions: NextAuthOptions = {
       try {
         await logActivity({
           userId: BigInt(user.id),
-          action: "LOGIN",
-          entity: EntityType.ACTIVITY,
+          action: EventAction.LOGIN,
+          entity: EntityType.USER,
           description: "logged in successfully",
         });
       } catch (err) {

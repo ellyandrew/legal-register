@@ -1,0 +1,39 @@
+export const ACTIVITY_TYPES = [
+  "COURT_HEARING",
+  "MENTION",
+  "RULING",
+  "JUDGMENT",
+  "FILING",
+  "DOCUMENT_SUBMISSION",
+  "MEETING",
+  "DEADLINE",
+  "FOLLOW_UP",
+  "CORRESPONDENCE",
+  "OTHER",
+]
+
+export const ACTIVITY_STATUSES = [
+  "UPCOMING",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "POSTPONED",
+  "CANCELLED",
+]
+
+export const EXPENSE_TYPES = [
+  "COURT_FEES",
+  "ADVOCATE_FEES",
+  "TRANSPORT",
+  "ACCOMMODATION",
+  "WITNESS_FEES",
+  "EXPERT_FEES",
+  "DOCUMENTATION",
+  "OTHER",
+]
+
+export const EXPENSE_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "PAID",
+  "REJECTED",
+]

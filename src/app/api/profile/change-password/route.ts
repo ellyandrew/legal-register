@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 
 export async function POST(req: Request) {
   try {
@@ -77,8 +77,8 @@ export async function POST(req: Request) {
     // The Log activity
     await logActivity({
       userId: userId,
-      action: "CHANGED_PASSWORD",
-      entity: EntityType.ACTIVITY,
+      action: EventAction.UPDATE,
+      entity: EntityType.PASSWORD_RESET,
       description: `you changed your password`,
       req
     })

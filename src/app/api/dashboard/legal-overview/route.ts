@@ -48,18 +48,18 @@ export async function GET() {
 
         const where: any = {}
 
-        if (isHOD) {
-            // no filter
-        }
+        // if (isHOD) {
+        //     // no filter
+        // }
 
-        else if (isRegionalOfficer) {
-            where.region_id = Number(user.region_id)
-        }
+        // else if (isRegionalOfficer) {
+        //     where.region_id = Number(user.region_id)
+        // }
 
-        // Clerk, legal officer
-        else {
-            where.station_id = Number(user.station_id)
-        }
+        // // Clerk, legal officer
+        // else {
+        //     where.station_id = Number(user.station_id)
+        // }
 
         const [totalCases, activeCases, closedCases, appeals, hearings, exposureAgg, savingsAgg,] = await Promise.all([
 

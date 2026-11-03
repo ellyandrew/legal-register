@@ -7,7 +7,7 @@ import { authOptions } from "@/lib/auth"
 import { logActivity } from "@/lib/logger"
 import { hasPermission } from "@/lib/permissions"
 
-import { EntityType } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 
 export async function PUT(
@@ -145,9 +145,9 @@ export async function PUT(
     // LOG
     await logActivity({
       userId: BigInt(session.user.id),
-      entity: EntityType.ACTIVITY,
-      action: "UPDATED_CLUSTER",
-      description: `Updated cluster ${updated.name}`,
+      entity: EntityType.CLUSTER,
+      action: EventAction.UPDATE,
+      description: `Updated cluster details`,
       meta: {
         changes,
       },

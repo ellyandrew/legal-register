@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
         const { searchParams } = new URL(req.url)
 
         const search = searchParams.get("search")?.trim() || ""
-        const caseType = searchParams.get("caseType") || ""
+        const caseType = Number(searchParams.get("caseType") || "")
         const status = searchParams.get("status") || ""
         const stage = searchParams.get("stage") || ""
         const region = Number(searchParams.get("region_id") || "")
@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
         // Filters
 
         if (caseType) {
-            where.case_type = caseType
+            where.cluster_id = caseType
         }
 
         if (status) {
@@ -125,36 +125,20 @@ export async function GET(req: NextRequest) {
                         contains: search
                     },
                 },
-
-                {
-                    primary_party: {
-                        contains: search
-                    },
-                },
-
-                {
-                    parties: {
-                        some: {
-                            name: {
-                                contains: search,
-                            },
-                        },
-                    },
-                },
             ]
         }
 
-        // Location filter
-        if (isHOD) {
+        // // Location filter
+        if (isHOD || isClerk) {
             // no restriction
         }
-        else if (isRegionalOfficer) {
+        else if (isRegionalOfficer || isLegalOfficer) {
             where.region_id = activeUser.region_id
         }
 
-        else if (isLegalOfficer || isClerk) {
-            where.station_id = activeUser.station_id
-        }
+        // else if (isLegalOfficer) {
+        //     where.station_id = activeUser.station_id
+        // }
 
         // Fetch
 
@@ -162,8 +146,10 @@ export async function GET(req: NextRequest) {
 
             prisma.cases_tbl.findMany({
                 where,
+
                 skip,
                 take: limit,
+
                 orderBy: {
                     createdAt: "desc",
                 },
@@ -193,15 +179,21 @@ export async function GET(req: NextRequest) {
                         select: {
                             party_id: true,
                             name: true,
-                            type: true,
+                            party_type: true,
                         },
                     },
 
-                    advocates: {
+                    assignedTo: {
                         select: {
-                            advocate_id: true,
-                            name: true,
-                            side: true,
+                            user_id: true,
+                            full_name: true,
+                        },
+                    },
+
+                    courts: {
+                        select: {
+                            court_type: true,
+                            court_name: true,
                         },
                     },
 

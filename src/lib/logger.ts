@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { EntityType } from "@prisma/client";
+import { EventAction, EntityType } from "./constants/activity";
 
 type ChangeItem = {
   field: string
@@ -16,7 +16,7 @@ type LogMeta = {
 
 type LogParams = {
   userId: bigint
-  action: string
+  action: EventAction
   entity: EntityType
   entityId?: bigint
   description?: string

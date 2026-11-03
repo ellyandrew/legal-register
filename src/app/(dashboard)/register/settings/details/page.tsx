@@ -14,7 +14,7 @@ import {
   Eye,
   BarChart3,
   Landmark,
-  Gavel,
+  Gavel, Scale
 } from "lucide-react"
 
 import { usePermissions } from "@/hooks/usePermissions"
@@ -22,72 +22,30 @@ import { PERMISSIONS } from "@/lib/permissionKeys"
 import { useAuth } from "@/hooks/useAuth"
 
 const SETTINGS_GROUPS = [
-  // {
-  //   title: "Governance & Legal Structure",
-  //   roles: ["HOD_LEGAL"],
-  //   items: [
-  //     {
-  //       title: "System Oversight",
-  //       description: "Full system governance and legal control",
-  //       icon: Landmark,
-  //       href: "/desk/settings/governance",
-  //       permission: PERMISSIONS.VIEW_ALL_CASES,
-  //     },
-  //     {
-  //       title: "Legal Policy Rules",
-  //       description: "Define legal workflows and escalation rules",
-  //       icon: Gavel,
-  //       href: "/desk/settings/policies",
-  //       permission: PERMISSIONS.OVERRIDE_CASE_DECISION,
-  //     },
-  //   ],
-  // },
-
-  // {
-  //   title: "Regional Administration",
-  //   roles: ["SUPER_ADMIN", "HOD_LEGAL"],
-  //   items: [
-  //     {
-  //       title: "Regions & Stations",
-  //       description: "Manage conservation regions and stations",
-  //       icon: MapPin,
-  //       href: "/desk/settings/regions",
-  //       permission: PERMISSIONS.MANAGE_REGIONS,
-  //     },
-  //     {
-  //       title: "Cluster Management",
-  //       description: "Organize case clusters for reporting",
-  //       icon: GitBranch,
-  //       href: "/register/settings/clusters",
-  //       permission: PERMISSIONS.MANAGE_CLUSTERS,
-  //     },
-  //   ],
-  // },
-
-  // {
-  //   title: "Case System Configuration",
-  //   roles: ["HOD_LEGAL", "REGIONAL_LEGAL_OFFICER", "LEGAL_OFFICER"],
-  //   items: [
-  //     {
-  //       title: "Case Workflow",
-  //       description: "Configure case stages and transitions",
-  //       icon: Workflow,
-  //       href: "/desk/settings/workflow",
-  //       permission: PERMISSIONS.UPDATE_CASE_STATUS,
-  //     },
-  //     {
-  //       title: "Court Registry",
-  //       description: "Manage courts, levels, and stations",
-  //       icon: Building2,
-  //       href: "/desk/settings/courts",
-  //       permission: "",
-  //     },
-  //   ],
-  // },
+  {
+    title: "Regional Administration",
+    roles: ["SUPER_ADMIN"],
+    items: [
+      {
+        title: "Regions & Stations",
+        description: "Manage conservation regions and stations",
+        icon: MapPin,
+        href: "/register/settings/regions",
+        permission: [PERMISSIONS.MANAGE_REGIONS, PERMISSIONS.MANAGE_STATIONS],
+      },
+      {
+        title: "Cluster Management",
+        description: "Organize case clusters for reporting",
+        icon: GitBranch,
+        href: "/register/settings/clusters",
+        permission: PERMISSIONS.MANAGE_CLUSTERS,
+      },
+    ],
+  },
 
   {
     title: "User & Access Control",
-    roles: ["HOD_LEGAL", "SUPER_ADMIN"],
+    roles: ["SUPER_ADMIN"],
     items: [
       {
         title: "User Management",
@@ -105,6 +63,27 @@ const SETTINGS_GROUPS = [
       },
     ],
   },
+
+  {
+  title: "Courts & Advocates",
+  roles: ["SUPER_ADMIN", "ADMIN"],
+  items: [
+    {
+      title: "Court Management",
+      description: "Create and manage courts, stations and divisions",
+      icon: Landmark,
+      href: "/register/settings/courts/list",
+      permission: PERMISSIONS.VIEW_COURTS,
+    },
+    {
+      title: "Advocate Management",
+      description: "Register and manage advocates and their details",
+      icon: Scale,
+      href: "/register/settings/advocates/list",
+      permission: PERMISSIONS.VIEW_ADVOCATES,
+    },
+  ],
+},
 
   {
     title: "Reports & Audit",

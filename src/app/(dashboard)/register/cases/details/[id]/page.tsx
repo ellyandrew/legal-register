@@ -1,626 +1,251 @@
 "use client"
 
-import { useEffect, useState } from "react"
-
-import { useParams, useRouter } from "next/navigation"
-
-import {
-    ArrowLeft,
-    Pencil,
-    Download,
-    CalendarClock,
-    Building2,
-    Scale,
-    User2,
-    Landmark,
-} from "lucide-react"
-
+import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { AlertCircle } from "lucide-react"
 
-import CaseTabs from "@/components/cases/CaseTabs"
-
+import CaseTabs, { CASE_TAB_KEYS } from "@/components/cases/CaseTabs"
 import CaseDetailsSkeleton from "@/components/ui/CaseDetailsSkeleton"
 import CaseHeader from "@/components/cases/CaseHeader"
 import CaseOverview from "@/components/cases/CaseOverview"
-import CaseDocuments from "@/components/cases/CaseDocuments"
+import CreateCaseDocuments from "@/components/cases/CreateCaseDocument"
 import CaseTimeline from "@/components/cases/CaseTimeline"
-import CaseParties from "@/components/cases/CaseParties"
-import CaseAdvocates from "@/components/cases/CaseAdvocates"
+import CreateCaseParties from "@/components/cases/CreateCaseParties"
+import CaseActivities from "@/components/cases/CaseActivities"
+import CaseExpenses from "@/components/cases/CaseExpenses"
 import CaseFinancials from "@/components/cases/CaseFinancials"
 import CaseHearings from "@/components/cases/CaseHearings"
-// import CaseAwards from "@/components/cases/CaseAwards"
 import { useToast } from "@/components/ui/Toast"
 
-type UploadFile = {
-    file: File
-    title: string
-    category: string
-}
+const LEGACY_TABS = ["hearings", "financials", "timeline"]
 
 export default function CaseDetailsPage() {
 
     const params = useParams()
     const router = useRouter()
     const toast = useToast()
-    const id = params.id
-    const [loading, setLoading] = useState(true)
-    const [activeTab, setActiveTab] = useState("overview")
-    const [data, setData] = useState<any>(null)
 
-    // Fetch case
-    async function fetchCase() {
+    // the page URL carries the case public_id
+    const id = params.id as string
+
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState("")
+    const [data, setData] = useState<any>(null)
+    const [activeTab, setActiveTab] = useState("overview")
+
+    // hearings, financial and logs from the old combined API
+    const [legacy, setLegacy] = useState<any>(null)
+
+    // ------------------------------------------------------------------------
+    // Load the case (the core record only)
+    const fetchCase = useCallback(async (showSkeleton = false) => {
         try {
 
-            setLoading(true)
+            if (showSkeleton) setLoading(true)
 
-            const res = await fetch(`/api/cases/details/${id}`)
+            const res = await fetch(`/api/cases/file-case/${id}`)
 
             if (res.status === 401) {
-
                 router.push("/login?session-expire=true")
-
                 return
-            }
-
-            if (!res.ok) {
-                throw new Error("Failed")
             }
 
             const json = await res.json()
 
-            setData(json)
+            if (!res.ok || !json.success) {
+                setError(json.message || "Failed to load case")
+                return
+            }
 
-        } catch (error) {
+            // a draft is finished in the registration wizard
+            if (json.data.status === "DRAFT") {
+                router.replace(`/register/cases/${id}/register`)
+                return
+            }
 
-            console.error(error)
+            setError("")
+            setData(json.data)
+
+        } catch (err) {
+
+            console.error(err)
+            setError("Failed to load case")
 
         } finally {
 
-            setLoading(false)
+            if (showSkeleton) setLoading(false)
         }
-    }
+    }, [id, router])
 
     useEffect(() => {
-        if (id) {
-            fetchCase()
-        }
-    }, [id])
+        if (id) fetchCase(true)
+    }, [id, fetchCase])
 
     // ------------------------------------------------------------------------
-    // upload docs
-    const uploadDocuments = async (files: UploadFile[]) => {
+    // The open tab lives in the URL (#parties), so a refresh keeps it
+    useEffect(() => {
+        const fromUrl = window.location.hash.slice(1)
 
+        if (CASE_TAB_KEYS.includes(fromUrl)) setActiveTab(fromUrl)
+    }, [])
+
+    const changeTab = (tab: string) => {
+        setActiveTab(tab)
+        window.history.replaceState(null, "", `#${tab}`)
+    }
+
+    // ------------------------------------------------------------------------
+    // Old combined API: hearings, financial and logs, loaded when first needed
+    const loadLegacy = useCallback(async () => {
         try {
-            const formData = new FormData()
+            const res = await fetch(`/api/cases/details/${id}`)
 
-            files.forEach(item => {
-                formData.append("files", item.file)
+            if (res.status === 401) {
+                router.push("/login?session-expire=true")
+                return
+            }
 
-                formData.append(
-                    "meta",
-                    JSON.stringify({
-                        title: item.title,
-                        category: item.category,
-                        fileName: item.file.name,
-                        fileType: item.file.type,
-                        fileSize: item.file.size,
-                    })
-                )
+            if (!res.ok) throw new Error("Failed")
+
+            setLegacy(await res.json())
+
+        } catch (err) {
+            console.error(err)
+            toast("Failed to load case data", "error")
+        }
+    }, [id, router])
+
+    useEffect(() => {
+        if (data && LEGACY_TABS.includes(activeTab) && !legacy) {
+            loadLegacy()
+        }
+    }, [activeTab, data, legacy, loadLegacy])
+
+    // ------------------------------------------------------------------------
+    // One helper for every save: sends the request and shows the toast.
+    // Returns true only when something was actually saved.
+    async function call(
+        url: string,
+        method: "POST" | "PUT" | "DELETE",
+        body: unknown,
+        successMessage: string
+    ) {
+        try {
+
+            const res = await fetch(url, {
+                method,
+                headers: body ? { "Content-Type": "application/json" } : undefined,
+                body: body ? JSON.stringify(body) : undefined,
             })
 
-            const res = await fetch(
-                `/api/cases/document-add/${id}`,
-                {
-                    method: "POST",
-                    body: formData,
-                }
-            )
-
-            const result = await res.json()
-
-            if (!res.ok || !result.success) {
-                throw new Error(result.message)
+            if (res.status === 401) {
+                router.push("/login?session-expire=true")
+                return false
             }
-            toast("Document added successfully", "success")
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to add file", "error")
-        }
-    }
-
-    // Delete doc
-    async function deleteDocument(documentId: number) {
-        try {
-            const res = await fetch(
-                `/api/cases/document-delete/${id}/documents/${documentId}`,
-                { method: "DELETE", }
-            )
 
             const json = await res.json()
 
-            if (!res.ok) {
-                throw new Error(json.message)
-            }
-
-            toast("Document deleted successfully", "success")
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to delete document", "error")
-        }
-    }
-
-    // edit doc meta
-    async function updateDocument(
-        documentId: number,
-        payload: {
-            title: string
-            category: string
-        }
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/document-edit/${id}/document/${documentId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok) {
-                throw new Error(json.message)
+            if (!res.ok || json.success === false) {
+                throw new Error(json.message || "Request failed")
             }
 
             if (json.message === "No changes detected") {
                 toast(json.message, "info")
-                return
+                return false
             }
 
-            toast("Document updated", "success")
-            await fetchCase()
+            toast(successMessage, "success")
+
+            return true
+
         } catch (err: any) {
-            toast(err.message, "error")
+            toast(err.message || "Request failed", "error")
+            return false
         }
     }
 
-    // ------------------------------------------------------------------------
-    // Parties
-    async function addParty(payload: { name: string; type: "PLAINTIFF" | "DEFENDANT" }) {
-        try {
-            const res = await fetch(
-                `/api/cases/add-parties/${id}`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
+    // Status and stage
+    const updateStatus = async (status: string) => {
+        const saved = await call(
+            `/api/cases/status-stage/status/${id}`,
+            "PUT",
+            { status },
+            "Case status updated successfully"
+        )
 
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to add party")
-            }
-
-            toast("Party added successfully", "success")
-
+        if (saved) {
+            setLegacy(null) // the timeline has a new entry
             await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to add party", "error")
         }
     }
 
-    async function updateParty(
-        partyId: number,
-        payload: {
-            name: string
-            type: "PLAINTIFF" | "DEFENDANT"
-        }
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/edit-parties/${id}/case/${partyId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
+    const updateStage = async (stage: string) => {
+        const saved = await call(
+            `/api/cases/status-stage/stage/${id}`,
+            "PUT",
+            { stage },
+            "Case stage updated successfully"
+        )
 
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to update party")
-            }
-
-            if (json.message === "No changes detected") {
-                toast(json.message, "info")
-                return
-            }
-
-            toast("Party updated successfully", "success")
-
+        if (saved) {
+            setLegacy(null)
             await fetchCase()
-        } catch (error: any) {
-            toast(
-                error.message ||
-                "Failed to update party",
-                "error"
-            )
         }
     }
 
-    async function deleteParty(
-        partyId: number
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/delete-parties/${id}/case/${partyId}`,
-                {
-                    method: "DELETE",
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(
-                    json.message ||
-                    "Failed to delete party"
-                )
-            }
-
-            toast(
-                "Party deleted successfully",
-                "success"
-            )
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(
-                error.message ||
-                "Failed to delete party",
-                "error"
-            )
-        }
-    }
-
-    // ------------------------------------------------------------------------
-    // Advocates
-    async function addAdvocate(payload: { name: string; side: "PLAINTIFF" | "DEFENDANT" }) {
-        try {
-            const res = await fetch(
-                `/api/cases/add-advocate/${id}`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to add advocate")
-            }
-
-            toast("Advocate added successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to add advocate", "error")
-        }
-    }
-
-    async function updateAdvocate(
-        advocateId: number,
-        payload: {
-            name: string
-            side: "PLAINTIFF" | "DEFENDANT"
-        }
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/edit-advocate/${id}/case/${advocateId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to update advocate")
-            }
-
-            if (json.message === "No changes detected") {
-                toast(json.message, "info")
-                return
-            }
-
-            toast("Advocate updated successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(
-                error.message ||
-                "Failed to update advocate",
-                "error"
-            )
-        }
-    }
-
-    async function deleteAdvocate(
-        advocateId: number
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/delete-advocate/${id}/case/${advocateId}`,
-                {
-                    method: "DELETE",
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(
-                    json.message ||
-                    "Failed to delete advocate"
-                )
-            }
-
-            toast(
-                "Advocate deleted successfully",
-                "success"
-            )
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(
-                error.message ||
-                "Failed to delete advocate",
-                "error"
-            )
-        }
-    }
-
-    // ------------------------------------------------------------------------
     // Hearings
-    async function AddHearing(payload: {
-        hearing_date: string
-        hearing_time?: string | null
-        next_date?: string | null
-        next_time?: string | null
-        remarks?: string | null
-    }) {
-        try {
-            const res = await fetch(
-                `/api/cases/hearings/add/${id}`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to add hearing")
-            }
-
-            toast("Hearing added successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to add hearing", "error")
+    const addHearing = async (payload: any) => {
+        if (await call(`/api/cases/hearings/add/${id}`, "POST", payload, "Hearing added successfully")) {
+            await loadLegacy()
         }
     }
 
-    async function updateHearing(
-        hearingId: number,
-        payload: {
-            hearing_date: string
-            hearing_time?: string | null
-            next_date?: string | null
-            next_time?: string | null
-            remarks?: string | null
-        }
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/hearings/update/${id}/hearing/${hearingId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to update hearing")
-            }
-
-            if (json.message === "No changes detected") {
-                toast(json.message, "info")
-                return
-            }
-
-            toast("Hearing updated successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to update hearing", "error")
+    const updateHearing = async (hearingId: number, payload: any) => {
+        if (await call(`/api/cases/hearings/update/${id}/hearing/${hearingId}`, "PUT", payload, "Hearing updated successfully")) {
+            await loadLegacy()
         }
     }
 
-    async function deleteHearing(
-        hearingId: number
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/hearings/delete/${id}/hearing/${hearingId}`,
-                {
-                    method: "DELETE",
-                }
-            )
+    const deleteHearing = async (hearingId: number) => {
+        if (await call(`/api/cases/hearings/delete/${id}/hearing/${hearingId}`, "DELETE", null, "Hearing deleted successfully")) {
+            await loadLegacy()
+        }
+    }
 
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to delete hearing")
-            }
-
-            toast("Hearing deleted successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to delete hearing", "error")
+    // Financials: edit only
+    const updateFinancials = async (financialId: number, payload: any) => {
+        if (await call(`/api/cases/financials/update/${id}/financial/${financialId}`, "PUT", payload, "Financials updated successfully")) {
+            await loadLegacy()
         }
     }
 
     // ------------------------------------------------------------------------
-    // Financials - edit only, no add or delete
-    async function updateFinancials(
-        financialId: number,
-        payload: {
-            amount_claimed?: number
-            amount_awarded?: number
-            costs?: number
-        }
-    ) {
-        try {
-            const res = await fetch(
-                `/api/cases/financials/update/${id}/financial/${financialId}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to update financials")
-            }
-
-            if (json.message === "No changes detected") {
-                toast(json.message, "info")
-                return
-            }
-
-            toast("Financials updated successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to update financials", "error")
-        }
-    }
-
-    // ------------------------------------------------------------------------
-     // Update status
-     async function updateStatus(status: string ) {  
-        try {
-            const res = await fetch(
-                `/api/cases/status-stage/status/${id}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ status }),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to update status")
-            }
-
-            if (json.message === "No changes detected") {
-                toast(json.message, "info")
-                return
-            }
-
-            toast("Case status updated successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to update status", "error")
-        }
-    }
-
-     // Update stage
-     async function updateStage(stage: string) {
-        try {
-            const res = await fetch(
-                `/api/cases/status-stage/stage/${id}`,
-                {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ stage }),
-                }
-            )
-
-            const json = await res.json()
-
-            if (!res.ok || !json.success) {
-                throw new Error(json.message || "Failed to update stage")
-            }
-
-            if (json.message === "No changes detected") {
-                toast(json.message, "info")
-                return
-            }
-
-            toast("Case stage updated successfully", "success")
-
-            await fetchCase()
-        } catch (error: any) {
-            toast(error.message || "Failed to update case stage", "error")
-        }
-    }  
-
-
     if (loading) {
         return <CaseDetailsSkeleton />
     }
 
-    if (!data) {
-        return null
+    if (error || !data) {
+        return (
+            <div className="bg-white border border-red-200 rounded-2xl p-10 flex flex-col items-center gap-3 text-center">
+                <AlertCircle size={36} className="text-red-500" />
+
+                <p className="text-sm text-gray-700">
+                    {error || "Case not found"}
+                </p>
+
+                <Link
+                    href="/register/cases/list"
+                    className="text-sm text-[#546512] hover:underline"
+                >
+                    Back to cases
+                </Link>
+            </div>
+        )
     }
+
+    const canEditRecords = !!data.permissions?.canEditRecords
+    const isClosed = data.case_stage === "CLOSED" || data.status === "CLOSED"
 
     return (
         <div className="space-y-6">
@@ -629,78 +254,89 @@ export default function CaseDetailsPage() {
                 data={data}
                 onUpdateStatus={updateStatus}
                 onUpdateStage={updateStage}
-                onRefresh={fetchCase}
             />
 
             <CaseTabs
                 active={activeTab}
-                onChange={setActiveTab}
+                onChange={changeTab}
+                counts={{
+                    parties: data._count?.parties ?? 0,
+                    documents: data._count?.attachments ?? 0,
+                    activities: data._count?.activities ?? 0,
+                    financials: data._count?.expenses ?? 0,
+                }}
             />
 
             {activeTab === "overview" && (
                 <CaseOverview
                     data={data}
-                    onRefresh={fetchCase}
-                />
-            )}
-
-            {activeTab === "documents" && (
-                <CaseDocuments
-                    documents={data?.attachments || []}
-                    onUpload={uploadDocuments}
-                    onDelete={deleteDocument}
-                    onUpdate={updateDocument}
-                />
-            )}
-
-            {activeTab === "timeline" && (
-                <CaseTimeline
-                    logs={data?.logs || []}
+                    onRefresh={() => fetchCase()}
                 />
             )}
 
             {activeTab === "parties" && (
-                <CaseParties
-                    parties={data?.parties || []}
-                    onAdd={addParty}
-                    onUpdate={updateParty}
-                    onDelete={deleteParty}
-                    onRefresh={fetchCase}
+                <CreateCaseParties
+                    casePublicId={id}
+                    readOnly={!canEditRecords}
+                    onChanged={() => fetchCase()}
                 />
             )}
 
-            {activeTab === "advocates" && (
-                <CaseAdvocates
-                    advocates={data?.advocates || []}
-                    onAdd={addAdvocate}
-                    onUpdate={updateAdvocate}
-                    onDelete={deleteAdvocate}
-                    onRefresh={fetchCase}
+            {activeTab === "documents" && (
+                <CreateCaseDocuments
+                    casePublicId={id}
+                    readOnly={!canEditRecords}
+                    onChanged={() => fetchCase()}
                 />
             )}
 
-            {activeTab === "hearings" && (
+            {activeTab === "activities" && (
+                <CaseActivities
+                    casePublicId={id}
+                    readOnly={!canEditRecords}
+                    onChanged={() => fetchCase()}
+                />
+            )}
+
+            {/* Tabs still on the old combined API */}
+            {["hearings", "timeline"].includes(activeTab) && !legacy && (
+                <div className="bg-white border rounded-2xl h-48 animate-pulse" />
+            )}
+
+            {activeTab === "hearings" && legacy && (
                 <CaseHearings
-                    hearings={data?.hearings || []}
-                    onAddHearing={AddHearing}
+                    hearings={legacy.hearings || []}
+                    onAddHearing={addHearing}
                     onUpdateHearing={updateHearing}
                     onDeleteHearing={deleteHearing}
-                    onRefresh={fetchCase}
+                    onRefresh={loadLegacy}
                 />
             )}
 
+            {/* Financials: the amounts, then every expense until the case is closed */}
             {activeTab === "financials" && (
-                <CaseFinancials
-                    financial={data?.financial || []}
-                    onSave={updateFinancials}
-                />
+                <div className="space-y-6">
+                    {/* {legacy ? (
+                        <CaseFinancials
+                            financial={legacy.financial || []}
+                            onSave={updateFinancials}
+                        />
+                    ) : (
+                        <div className="bg-white border rounded-2xl h-32 animate-pulse" />
+                    )} */}
+
+                    <CaseExpenses
+                        casePublicId={id}
+                        readOnly={!canEditRecords}
+                        closed={isClosed}
+                        onChanged={() => fetchCase()}
+                    />
+                </div>
             )}
 
-            {/* {activeTab === "awards" && (
-    <CaseAwards
-      caseId={data.case_id}
-    />
-  )} */}
+            {activeTab === "timeline" && legacy && (
+                <CaseTimeline logs={legacy.logs || []} />
+            )}
 
         </div>
     )

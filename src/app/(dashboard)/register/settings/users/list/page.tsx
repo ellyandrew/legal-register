@@ -127,53 +127,6 @@ export default function UsersPage() {
   const start = total === 0 ? 0 : (page - 1) * limit + 1
   const end = total === 0 ? 0 : Math.min(page * limit, total)
 
-  // const users = [
-  //   {
-  //     id: 1,
-  //     name: "Jane Mwangi",
-  //     username: "jmwangi",
-  //     email: "jane.mwangi@kws.go.ke",
-  //     role: "HOD_LEGAL",
-  //     region: "HQ Nairobi",
-  //     station: "Head Office",
-  //     status: "ACTIVE",
-  //     lastSeen: "2 mins ago",
-  //   },
-  //   {
-  //     id: 2,
-  //     name: "Samuel Kariuki",
-  //     username: "skariuki",
-  //     email: "samuel.kariuki@kws.go.ke",
-  //     role: "REGIONAL_LEGAL_OFFICER",
-  //     region: "Nakuru",
-  //     station: "Nakuru Station",
-  //     status: "ACTIVE",
-  //     lastSeen: "10 mins ago",
-  //   },
-  //   {
-  //     id: 3,
-  //     name: "Mercy Achieng",
-  //     username: "machieng",
-  //     email: "mercy.achieng@kws.go.ke",
-  //     role: "LEGAL_OFFICER",
-  //     region: "Mombasa",
-  //     station: "Coast Region",
-  //     status: "INACTIVE",
-  //     lastSeen: "3 days ago",
-  //   },
-  //   {
-  //     id: 4,
-  //     name: "Peter Kiptoo",
-  //     username: "pkiptoo",
-  //     email: "peter.kiptoo@kws.go.ke",
-  //     role: "LEGAL_CLERK",
-  //     region: "Eldoret",
-  //     station: "North Rift",
-  //     status: "ACTIVE",
-  //     lastSeen: "1 hour ago",
-  //   },
-  // ]
-
   const formatText = (text: string) =>
     text
       ?.replace(/_/g, " ")
@@ -479,7 +432,7 @@ export default function UsersPage() {
                         <div className="flex justify-end items-center gap-2">
                         {can(PERMISSIONS.VIEW_USER) && (
                           <Link
-                            href={`/register/settings/users/edit/${user.user_id}`}
+                            href={`/register/settings/users/edit/${user.public_id}`}
                             className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-[#546512] hover:text-white hover:border-[#546512] transition"
                           >
                             <MoreHorizontal size={16} />

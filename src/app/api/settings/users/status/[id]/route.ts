@@ -7,7 +7,7 @@ import { hasPermission } from "@/lib/permissions"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 
 import { logActivity } from "@/lib/logger"
-import { EntityType } from "@prisma/client"
+import { EntityType, EventAction } from "@/lib/constants/activity"
 
 export async function PUT(
   req: NextRequest,
@@ -72,8 +72,8 @@ export async function PUT(
 
     await logActivity({
       userId: BigInt(session.user.id),
-      action: "USER_STATUS_UPDATED",
-      entity: EntityType.ACTIVITY,
+      action: EventAction.UPDATE,
+      entity: EntityType.USER,
       description,
     })
 

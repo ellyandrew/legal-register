@@ -132,7 +132,6 @@ export async function GET(req: NextRequest) {
             hearings: hearings.map((item) => ({
                 id: item.hearing_id,
                 caseNumber: item.case?.case_number,
-                claimant: item.case?.primary_party,
                 station: item.case?.station?.station_name,
                 date: item.hearing_date,
             })),

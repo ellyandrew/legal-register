@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
+import { EventAction, EntityType } from "@/lib/constants/activity"
+
 import { logActivity } from "@/lib/logger"
 
 export async function POST(
@@ -24,16 +26,29 @@ export async function POST(
 
     const { id } = await context.params
 
-    const caseId = BigInt(id)
+    const caseId = id
     const userId = BigInt(session.user.id)
 
     const body = await req.json()
+
+    const caseExists = await prisma.cases_tbl.findUnique({
+      where: {
+        public_id: caseId
+      }
+    })
+
+    if (!caseExists) {
+      return NextResponse.json(
+        { success: false , message: "Case not found" },
+        { status: 404 }
+      )
+    }
 
     const hearing = await prisma.$transaction(async (tx) => {
 
       const created = await tx.hearing_tbl.create({
         data: {
-          case_id: caseId,
+          case_id: caseExists.case_id,
           hearing_date: new Date(body.hearing_date),
           hearing_time: body.hearing_time || null,
           next_date: body.next_date ? new Date(body.next_date) : null,
@@ -47,10 +62,10 @@ export async function POST(
 
     await logActivity({
       userId,
-      action: "HEARING_ADDED",
-      entity: "CASE",
-      entityId: caseId,
-      description: `Hearing scheduled for ${body.hearing_date}`
+      action: EventAction.CREATE,
+      entity: EntityType.CASE,
+      entityId: caseExists.case_id,
+      description: `Case hearing scheduled for ${body.hearing_date}`
     })
 
     return NextResponse.json({

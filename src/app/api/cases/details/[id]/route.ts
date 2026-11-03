@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth"
 
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { EntityType, CaseStage } from "@prisma/client"
+import { CaseStage } from "@prisma/client"
+import { EventAction, EntityType } from "@/lib/constants/activity"
 
 import { hasPermission } from "@/lib/permissions"
 import { PERMISSIONS } from "@/lib/permissionKeys"
@@ -37,7 +38,7 @@ export async function GET(
 
     const { id } = await context.params
 
-    const caseId = BigInt(id)
+    const caseId = id
 
     // User access control
     const activeUser = await prisma.user_tbl.findFirst({
@@ -62,7 +63,7 @@ export async function GET(
 
     const item = await prisma.cases_tbl.findUnique({
       where: {
-        case_id: caseId,
+        public_id: caseId,
       },
 
       include: {
@@ -77,8 +78,11 @@ export async function GET(
           },
         },
 
-        parties: true,
-        advocates: true,
+        parties: {
+          include: {
+            advocates: true,
+          },
+        },
 
         financial: true,
 
@@ -105,7 +109,7 @@ export async function GET(
     const logs = await prisma.event_log_tbl.findMany({
       where: {
         entity: EntityType.CASE,
-        entity_id: caseId,
+        entity_id: item?.case_id,
       },
       include: {
         user: true,
