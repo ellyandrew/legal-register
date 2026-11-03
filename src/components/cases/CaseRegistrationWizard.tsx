@@ -326,7 +326,7 @@ export default function CaseRegistrationWizard({ publicId }: Props) {
               <CreateCaseParties casePublicId={publicId} onChanged={loadCase} />
 
               <StepNav
-                onBack={() => goToStep(1)}
+                // onBack={() => goToStep(1)}
                 onNext={() => goToStep(3)}
               />
             </div>
@@ -403,7 +403,7 @@ function StepNav({
   onBack,
   onNext,
 }: {
-  onBack: () => void
+  onBack?: () => void
   onNext?: () => void
 }) {
   return (

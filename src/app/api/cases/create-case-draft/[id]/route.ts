@@ -11,6 +11,7 @@ import { EntityType, EventAction } from "@/lib/constants/activity"
 import { PERMISSIONS } from "@/lib/permissionKeys"
 import { hasPermission } from "@/lib/permissions"
 import { parseCaseDetails, isUniqueViolation } from "@/lib/helper/caseDetails"
+import { removeStoredFile } from "@/lib/helper/fileStorage"
 
 const CASE_NUMBER_TAKEN = "A case with this case number already exists"
 
@@ -215,5 +216,80 @@ export async function PUT(
       { success: false, message: "Internal server error" },
       { status: 500 }
     )
+  }
+}
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    if (!session?.user?.id || !session?.user?.permissions?.length) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    if (!hasPermission(session.user.permissions, PERMISSIONS.CREATE_CASE)) {
+      return NextResponse.json({ error: "Action denied" }, { status: 403 })
+    }
+
+    const actorId = BigInt(session.user.id)
+    const actor = await prisma.user_tbl.findFirst({
+      where: { user_id: actorId, isActive: true },
+      select: { user_id: true },
+    })
+    if (!actor) return NextResponse.json({ error: "User not found" }, { status: 404 })
+
+    const { id: public_id } = await params
+    const draft = await prisma.cases_tbl.findUnique({
+      where: { public_id },
+      select: {
+        case_id: true,
+        reference_number: true,
+        case_number: true,
+        status: true,
+        created_by_id: true,
+        attachments: { select: { fileUrl: true } },
+      },
+    })
+    if (!draft) return NextResponse.json({ error: "Case not found" }, { status: 404 })
+    if (draft.status !== CaseStatus.DRAFT) {
+      return NextResponse.json({ error: "Only draft cases can be deleted." }, { status: 409 })
+    }
+    if (draft.created_by_id !== actorId) {
+      return NextResponse.json({ error: "You can only delete a draft that you created." }, { status: 403 })
+    }
+
+    await prisma.$transaction(async tx => {
+      await tx.cases_tbl.updateMany({ where: { related_case_id: draft.case_id }, data: { related_case_id: null } })
+      await tx.case_activity_tbl.deleteMany({ where: { case_id: draft.case_id } })
+      await tx.case_expense_tbl.deleteMany({ where: { case_id: draft.case_id } })
+      await tx.caseAward.deleteMany({ where: { case_id: draft.case_id } })
+      await tx.caseFinancial.deleteMany({ where: { case_id: draft.case_id } })
+      await tx.hearing_tbl.deleteMany({ where: { case_id: draft.case_id } })
+      await tx.attachment.deleteMany({ where: { case_id: draft.case_id } })
+      await tx.party_tbl.deleteMany({ where: { case_id: draft.case_id } })
+      const deleted = await tx.cases_tbl.deleteMany({
+        where: { case_id: draft.case_id, status: CaseStatus.DRAFT, created_by_id: actorId },
+      })
+      if (deleted.count !== 1) throw new Error("DRAFT_OWNERSHIP_CHANGED")
+    })
+
+    await Promise.all(draft.attachments.map(file => removeStoredFile(file.fileUrl)))
+    await logActivity({
+      userId: actorId,
+      action: EventAction.DELETE_CASE,
+      entity: EntityType.CASE,
+      entityId: draft.case_id,
+      description: `Deleted draft case ${draft.case_number} (reference ${draft.reference_number})`,
+      req,
+    })
+
+    return NextResponse.json({ success: true, message: "Draft case deleted." })
+  } catch (error) {
+    if (error instanceof Error && error.message === "DRAFT_OWNERSHIP_CHANGED") {
+      return NextResponse.json({ error: "This case is no longer a draft that you created." }, { status: 409 })
+    }
+    console.error("DELETE DRAFT CASE ERROR:", error)
+    return NextResponse.json({ error: "Failed to delete draft case" }, { status: 500 })
   }
 }

@@ -15,7 +15,7 @@ import {
   ChevronRight,
   Plus,
   Scale,
-  ClipboardX, Gavel
+  ClipboardX, Gavel, Trash2
 } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
 import { useRouter } from "next/navigation"
@@ -32,6 +32,7 @@ import CaseStageBadge from "@/components/ui/CaseStageBadge"
 import CaseStatusBadge from "@/components/ui/CaseStatusBadge"
 
 import Select from "@/components/forms/Select"
+import ConfirmModal from "@/components/ui/ConfirmModal"
 
 const COURT_TYPES = [
   "Supreme Court",
@@ -60,7 +61,7 @@ export default function CasesPage() {
   const toast = useToast();
   const router = useRouter()
   const { can } = usePermissions()
-  const { roles } = useAuth()
+  const { roles, user } = useAuth()
 
   const [meta, setMeta] = useState({
     page: 1,
@@ -72,6 +73,8 @@ export default function CasesPage() {
   const [loading, setLoading] = useState(true)
   const [cases, setCases] = useState<any[]>([])
   const [resetKey, setResetKey] = useState(0)
+  const [draftToDelete, setDraftToDelete] = useState<any | null>(null)
+  const [deletingDraft, setDeletingDraft] = useState(false)
 
   const [filters, setFilters] = useState({
     search: "",
@@ -162,6 +165,23 @@ export default function CasesPage() {
 
     setResetKey(prev => prev + 1)
 
+  }
+
+  const deleteDraft = async () => {
+    if (!draftToDelete) return
+    setDeletingDraft(true)
+    try {
+      const response = await fetch(`/api/cases/create-case-draft/${draftToDelete.public_id}`, { method: "DELETE" })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || "Could not delete draft case.")
+      toast("Draft case deleted.", "success")
+      setDraftToDelete(null)
+      await fetchActiveCases()
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not delete draft case.", "error")
+    } finally {
+      setDeletingDraft(false)
+    }
   }
 
   const page = meta.page ?? 1
@@ -473,6 +493,18 @@ export default function CasesPage() {
                             {item.status === "DRAFT" ? <Pencil size={16} /> : <Scale size={16} />}
                           </Link>
                         )}
+                        {item.status === "DRAFT" &&
+                          item.created_by_id?.toString() === user?.id &&
+                          can(PERMISSIONS.CREATE_CASE) && (
+                            <button
+                              type="button"
+                              onClick={() => setDraftToDelete(item)}
+                              aria-label={`Delete draft ${item.reference_number}`}
+                              className="w-9 h-9 rounded-lg border border-red-200 flex items-center justify-center text-red-600 hover:bg-red-50 transition"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>
@@ -546,6 +578,16 @@ export default function CasesPage() {
 
       </div>
 
+      <ConfirmModal
+        open={!!draftToDelete}
+        onClose={() => { if (!deletingDraft) setDraftToDelete(null) }}
+        onConfirm={() => void deleteDraft()}
+        loading={deletingDraft}
+        variant="danger"
+        title="Delete draft case?"
+        description={`Delete draft ${draftToDelete?.reference_number ?? ""}? Its saved draft information and uploaded attachments will also be removed. This action cannot be undone.`}
+        confirmText="Delete draft"
+      />
     </div>
   )
 }
