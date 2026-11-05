@@ -24,8 +24,8 @@ export async function GET(request: NextRequest) {
   if (!user?.isActive) return NextResponse.json({ error: "User not found" }, { status: 404 })
 
   const roles = session.user.roles ?? []
-  const unrestricted = roles.some(role => ["SUPER_ADMIN", "HOD_LEGAL"].includes(role))
-  const regional = roles.includes("REGIONAL_LEGAL_OFFICER")
+  const unrestricted = roles.some(role => ["LEGAL_CLERK", "HOD_LEGAL"].includes(role))
+  const regional = roles.includes("REGIONAL_LEGAL_OFFICER") || roles.includes("LEGAL_OFFICER")
 
   const where: Record<string, any> = {}
 
