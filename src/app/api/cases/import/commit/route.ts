@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
           reference_number: item.reference, case_number: item.caseNumber, date_filed: item.filed,
           case_stage: item.stage, status: item.status, cause_of_action: item.cause || null,
           region_id: item.regionId, station_id: item.stationId, cluster_id: item.clusterId,
-          court_id: item.courtId,
+          court_id: Number(item.courtId),
           created_by_id: BigInt(session.user.id),
         }, select: { case_id: true, reference_number: true } })
         caseIds.set(created.reference_number, created.case_id)
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         const caseId = caseIds.get(party.reference)
         if (!caseId) throw new Error(`Party ${party.key} references an unavailable imported case.`)
         const created = await tx.party_tbl.create({ data: {
-          case_id: caseId, name: party.name, id_number: party.idNumber || null, phone: party.phone || null,
+          case_id: caseId, name: party.name, id_number: party.idNumber || "", phone: party.phone || null,
           party_type: party.type, party_side: party.side,
           party_level: party.level, is_kws: party.isKws, is_initiator: party.isInitiator,
         }, select: { party_id: true } })
@@ -50,14 +50,14 @@ export async function POST(request: NextRequest) {
         if (!partyId) throw new Error(`Advocate ${advocate.name} references an unavailable party.`)
         const registeredAdvocate = await tx.advocates_tbl.findFirst({
           where: { full_name: advocate.name, ...(advocate.firm ? { law_firm: advocate.firm } : {}) },
-          select: { advocate_id: true },
+          select: { advocate_id: true, is_external: true },
         })
         await tx.case_advocate_tbl.create({ data: {
           party_id: partyId, advocate_id: registeredAdvocate?.advocate_id ?? null,
           advocate_name: registeredAdvocate ? null : advocate.name, law_firm: registeredAdvocate ? null : advocate.firm || null,
           email: registeredAdvocate ? null : advocate.email || null, phone: registeredAdvocate ? null : advocate.phone || null,
           lsk_number: registeredAdvocate ? null : advocate.lsk || null,
-          is_external: advocate.external,
+          is_external: registeredAdvocate?.is_external ?? advocate.external,
         } })
       }
       return [...caseIds.entries()]

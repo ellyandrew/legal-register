@@ -107,11 +107,13 @@ export async function parseCaseImport(file: File): Promise<ParsedImport> {
   const advocateSheet = sheetRows(workbook, "Advocates"), advocates: AdvocateRow[] = []
   for (let i = 0; i < advocateSheet.rows.length; i++) {
     const row = advocateSheet.rows[i], rowNo = advocateSheet.start + i
-    const reference = text(get(row, "our ref. no.")), partyKey = text(get(row, "party key")), name = text(get(row, "advocate name"))
+    const reference = text(get(row, "our ref. no.")), partyKey = text(get(row, "party key"))
+    const selectedName = text(get(row, "advocate name"))
+    const name = selectedName.toLowerCase() === "other" ? text(get(row, "manual advocate name (if other)", "manual advocate name")) : selectedName
     if (!reference && !partyKey && !name) continue
     if (!partyKeys.has(partyKey)) errors.push(`Advocates row ${rowNo}: Party Key “${partyKey || "(blank)"}” is not in the Parties sheet.`)
     else if (partyReferences.get(partyKey) !== reference) errors.push(`Advocates row ${rowNo}: Our Ref. No. does not match the case linked to Party Key “${partyKey}”.`)
-    if (!name) errors.push(`Advocates row ${rowNo}: Advocate Name is required.`)
+    if (!name) errors.push(`Advocates row ${rowNo}: select a registered advocate or choose Other and enter a Manual Advocate Name.`)
     advocates.push({ row: rowNo, reference, partyKey, name, firm: text(get(row, "law firm")), email: text(get(row, "email")), phone: text(get(row, "phone")), lsk: text(get(row, "lsk number")), external: truthy(get(row, "is external")) })
   }
   if (parties.length === 0) warnings.push("No party rows found. Cases can be imported without parties.")
