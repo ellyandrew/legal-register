@@ -124,45 +124,25 @@ export default function ClusterSelect({
 
   return (
     <div className="w-full space-y-2">
-      <label className="mb-1 block font-medium text-[#546512]">
-        {label}
-      </label>
-
-      <div className="relative">
-        <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#546512]">
-          <Network size={18} />
-        </div>
-
-        <select
-          value={clusterId}
-          onChange={(e) => handleChange(e.target.value)}
-          disabled={loading || !!error}
-          className="
-            w-full rounded-xl border border-gray-300 bg-white
-            py-3 pl-10 pr-4 text-sm shadow-sm
-            focus:border-[#546512] focus:outline-none
-            focus:ring-2 focus:ring-[#546512]/20
-            disabled:cursor-not-allowed disabled:bg-gray-100
-          "
-        >
-          <option value="">
-            {loading
-              ? "Loading clusters..."
-              : error
-                ? "Clusters unavailable"
-                : "- select cluster -"}
-          </option>
-
-          {clusters.map((item) => (
-            <option
-              key={item.cluster_id}
-              value={item.cluster_id}
-            >
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Select
+        label={label}
+        name="cluster"
+        value={clusterId}
+        onChange={(event) => handleChange(event.target.value)}
+        options={clusters.map((item) => ({
+          value: String(item.cluster_id),
+          label: item.name,
+        }))}
+        disabled={loading || !!error}
+        placeholder={
+          loading
+            ? "Loading clusters..."
+            : error
+              ? "Clusters unavailable"
+              : "- select cluster -"
+        }
+        icon={Network}
+      />
 
       {error && (
         <div className="flex items-start gap-2 text-sm text-red-600">

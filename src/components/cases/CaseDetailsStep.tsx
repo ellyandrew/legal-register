@@ -336,7 +336,7 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
         <div className="p-6 grid md:grid-cols-2 xl:grid-cols-3 gap-5">
 
           {/* CASE TYPE (cluster) */}
-          <div className="space-y-2 md:col-span-2 xl:col-span-3">
+          <div className="space-y-2 md:col-span-2 xl:col-span-1">
             <ClusterSelect
               label="Case Type"
               value={cluster?.cluster_id ?? null}
@@ -345,7 +345,7 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
             />
           </div>
 
-          <div className="space-y-2 md:col-span-2 xl:col-span-3">
+          <div className="space-y-2 md:col-span-2 xl:col-span-2">
             <CaseClassificationSelect
               courtType={courtType}
               value={classification}

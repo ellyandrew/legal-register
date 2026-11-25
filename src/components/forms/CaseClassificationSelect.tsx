@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Select from "@/components/forms/Select"
+import { GitBranch, Hash } from "lucide-react"
 
 type Division = { division_id: number; division_name: string }
 type CaseCode = { case_code_id: number; case_code: string; description: string | null }
@@ -90,7 +91,8 @@ export default function CaseClassificationSelect({
     <div className="space-y-2">
       <div className="grid md:grid-cols-2 gap-4">
         <Select
-          label="Court Division"
+          label="Division"
+          icon={GitBranch}
           name="division_id"
           value={divisionId}
           onChange={(event) => {
@@ -106,6 +108,7 @@ export default function CaseClassificationSelect({
         />
         <Select
           label="Case Code"
+          icon={Hash}
           name="case_code_id"
           value={codeId}
           onChange={(event) => setCodeId(event.target.value)}
