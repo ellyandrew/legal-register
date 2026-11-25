@@ -19,7 +19,7 @@ const STATUSES = [
   "APPEAL_FILED",
   "CLOSED",
 ]
-const STAGES = ["DRAFT", "PENDING", "EDIT", "FILED", "MENTION", "HEARING", "JUDGMENT", "CLOSED"]
+const STAGES = ["DRAFT", "PENDING", "EDIT", "FILED", "MENTION", "HEARING", "JUDGMENT", "RULING", "CLOSED"]
 const YES_NO = ["Yes", "No"]
 const MAX_ROWS = 1000
 
