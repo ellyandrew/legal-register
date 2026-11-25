@@ -26,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth"
 
 import LocationFilter from "@/components/forms/LocationFilter"
 import ClusterSelect from "@/components/forms/ClusterSelect"
+import DivisionCaseCodeFilter from "@/components/forms/DivisionCaseCodeFilter"
 
 import CaseTypeBadge from "@/components/ui/CaseTypeBadge"
 import CaseStageBadge from "@/components/ui/CaseStageBadge"
@@ -80,6 +81,8 @@ export default function CasesPage() {
     search: "",
     courtType: "",
     caseType: "",
+    divisionId: "",
+    caseCodeId: "",
     status: "",
     stage: "",
     region: "",
@@ -93,7 +96,10 @@ export default function CasesPage() {
 
       const params = new URLSearchParams({
         search: filters.search || "",
+        courtType: filters.courtType || "",
         caseType: filters.caseType || "",
+        division_id: filters.divisionId || "",
+        case_code_id: filters.caseCodeId || "",
         status: filters.status || "",
         stage: filters.stage || "",
         region_id: filters.region || "",
@@ -129,6 +135,8 @@ export default function CasesPage() {
     filters.search,
     filters.courtType,
     filters.caseType,
+    filters.divisionId,
+    filters.caseCodeId,
     filters.status,
     filters.stage,
     filters.region,
@@ -150,12 +158,31 @@ export default function CasesPage() {
     }))
   }, [])
 
+  const handleDivisionChange = useCallback((divisionId: number | null) => {
+    setFilters((prev) => ({
+      ...prev,
+      divisionId: divisionId ? String(divisionId) : "",
+      caseCodeId: "",
+      page: 1,
+    }))
+  }, [])
+
+  const handleCaseCodeChange = useCallback((caseCodeId: number | null) => {
+    setFilters((prev) => ({
+      ...prev,
+      caseCodeId: caseCodeId ? String(caseCodeId) : "",
+      page: 1,
+    }))
+  }, [])
+
   const resetFilters = () => {
 
     setFilters({
       search: "",
       courtType: "",
       caseType: "",
+      divisionId: "",
+      caseCodeId: "",
       status: "",
       stage: "",
       region: "",
@@ -270,7 +297,7 @@ export default function CasesPage() {
             </div>
           </div>
 
-          {/* CASE TYPE */}
+          {/* COURT TYPE */}
           <div>
             <Select
               icon={Gavel}
@@ -282,6 +309,8 @@ export default function CasesPage() {
                 setFilters(prev => ({
                   ...prev,
                   courtType: e.target.value,
+                  divisionId: "",
+                  caseCodeId: "",
                   page: 1,
                 }))
               }
@@ -351,12 +380,27 @@ export default function CasesPage() {
           </div>
           {/* )} */}
 
-          {/* Cluster */}
+          {/* CASE TYPE */}
           <div>
             <ClusterSelect
               label=""
               resetKey={resetKey}
               onChange={handleClusterChange}
+            />
+          </div>
+
+          {/* DIVISION AND CASE CODE */}
+          <div className="xl:col-span-2">
+            <DivisionCaseCodeFilter
+              courtType={filters.courtType}
+              divisionId={
+                filters.divisionId ? Number(filters.divisionId) : null
+              }
+              caseCodeId={
+                filters.caseCodeId ? Number(filters.caseCodeId) : null
+              }
+              onDivisionChange={handleDivisionChange}
+              onCaseCodeChange={handleCaseCodeChange}
             />
           </div>
 

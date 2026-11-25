@@ -17,6 +17,8 @@ import {
   ChevronDown,
   MoreHorizontal,
   Trash2,
+  Pencil,
+  Save,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { PERMISSIONS } from "@/lib/permissionKeys"
@@ -78,6 +80,11 @@ export default function CourtsPage() {
   // court selected for deletion (opens the confirm modal)
   const [courtToDelete, setCourtToDelete] = useState<any | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [editingCourtId, setEditingCourtId] = useState<number | null>(null)
+  const [editingCourtName, setEditingCourtName] = useState("")
+  const [editingCourtType, setEditingCourtType] = useState("")
+  const [editingLocation, setEditingLocation] = useState("")
+  const [updatingCourt, setUpdatingCourt] = useState(false)
 
   const [meta, setMeta] = useState({
     page: 1,
@@ -199,6 +206,53 @@ export default function CourtsPage() {
 
       setDeleting(false)
       setCourtToDelete(null)
+    }
+  }
+
+  const startEditCourt = (court: any) => {
+    setEditingCourtId(court.court_id)
+    setEditingCourtName(court.court_name)
+    setEditingCourtType(court.court_type)
+    setEditingLocation(court.location ?? "")
+  }
+
+  const handleUpdateCourt = async () => {
+    if (!editingCourtId || !editingCourtName.trim() || !editingCourtType) {
+      toast("Court name and court type are required", "error")
+      return
+    }
+
+    try {
+      setUpdatingCourt(true)
+      const res = await fetch(`/api/settings/courts/update/${editingCourtId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          court_name: editingCourtName.trim(),
+          court_type: editingCourtType,
+          location: editingLocation.trim() || null,
+        }),
+      })
+
+      if (res.status === 401) {
+        router.push("/login?session-expire=true")
+        return
+      }
+
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        toast(data.message || "Failed to update court", "error")
+        return
+      }
+
+      toast(data.message || "Court updated successfully", "success")
+      setEditingCourtId(null)
+      await fetchCourts()
+    } catch (error) {
+      console.error(error)
+      toast("Failed to update court", "error")
+    } finally {
+      setUpdatingCourt(false)
     }
   }
 
@@ -397,23 +451,54 @@ export default function CourtsPage() {
                           <Landmark size={20} />
                         </div>
 
-                        <p className="font-medium text-gray-800 text-sm">
-                          {court.court_name}
-                        </p>
+                        {editingCourtId === court.court_id ? (
+                          <input
+                            value={editingCourtName}
+                            onChange={(event) => setEditingCourtName(event.target.value)}
+                            aria-label="Court name"
+                            className="w-full rounded-lg border px-3 py-2 text-sm"
+                          />
+                        ) : (
+                          <p className="font-medium text-gray-800 text-sm">
+                            {court.court_name}
+                          </p>
+                        )}
                       </div>
                     </td>
 
                     <td className="px-6 py-5">
-                      <span
-                        className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-semibold text-xs ${getCourtTypeBadge(court.court_type)}`}
-                      >
-                        <Gavel size={14} />
-                        {court.court_type}
-                      </span>
+                      {editingCourtId === court.court_id ? (
+                        <select
+                          value={editingCourtType}
+                          onChange={(event) => setEditingCourtType(event.target.value)}
+                          aria-label="Court type"
+                          className="w-full rounded-lg border px-3 py-2 text-sm"
+                        >
+                          {COURT_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {type}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-semibold text-xs ${getCourtTypeBadge(court.court_type)}`}
+                        >
+                          <Gavel size={14} />
+                          {court.court_type}
+                        </span>
+                      )}
                     </td>
 
                     <td className="px-6 py-5">
-                      {court.location ? (
+                      {editingCourtId === court.court_id ? (
+                        <input
+                          value={editingLocation}
+                          onChange={(event) => setEditingLocation(event.target.value)}
+                          aria-label="Court location"
+                          className="w-full rounded-lg border px-3 py-2 text-sm"
+                        />
+                      ) : court.location ? (
                         <div className="flex items-center gap-2">
                           <MapPin size={16} className="text-gray-400" />
                           <p className="text-sm font-medium text-gray-700">
@@ -437,6 +522,39 @@ export default function CourtsPage() {
                     {/* ACTIONS */}
                     <td className="px-6 py-5">
                       <div className="flex justify-end items-center gap-2">
+                        {editingCourtId === court.court_id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={handleUpdateCourt}
+                              disabled={updatingCourt}
+                              title="Save court"
+                              className="flex h-9 items-center gap-2 rounded-lg border px-3 text-sm hover:bg-gray-50 disabled:opacity-50"
+                            >
+                              <Save size={16} />
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCourtId(null)}
+                              title="Cancel edit"
+                              className="h-9 rounded-lg border px-3 text-sm hover:bg-gray-50"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          can(PERMISSIONS.UPDATE_COURT) && (
+                            <button
+                              type="button"
+                              onClick={() => startEditCourt(court)}
+                              title="Edit court"
+                              className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer"
+                            >
+                              <Pencil size={16} />
+                            </button>
+                          )
+                        )}
                         {can(PERMISSIONS.DELETE_COURT) && (
                           <button
                             onClick={() => setCourtToDelete(court)}

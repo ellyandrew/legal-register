@@ -150,6 +150,14 @@ export default function CaseOverview({ data, onRefresh }: Props) {
             {data.cluster?.name}
           </InfoCard>
 
+          <InfoCard icon={Landmark} label="Court Division">
+            {data.division?.division_name ?? "Not set"}
+          </InfoCard>
+
+          <InfoCard icon={Folder} label="Case Code">
+            {data.case_code?.case_code ?? "Not set"}
+          </InfoCard>
+
           <InfoCard icon={Landmark} label="Court">
             {data.courts && (
               <>

@@ -21,99 +21,83 @@ type Court = {
   location: string | null
 }
 
+type SelectedCourt = {
+  court_id: number
+  court_type: string
+  court_name: string
+}
+
 type Props = {
   label: string
-  onChange: (value: {
-    court_id: number
-    court_type: string
-    court_name: string
-  } | null) => void
-
-  initialCourtId?: number
-  initialCourtType?: string
-
+  courtType: string
+  courtId?: number | null
+  onCourtTypeChange: (courtType: string) => void
+  onChange: (value: SelectedCourt | null) => void
   resetKey?: number
 }
 
 export default function CourtSelect({
   label,
+  courtType,
+  courtId,
+  onCourtTypeChange,
   onChange,
-  initialCourtId,
-  initialCourtType,
   resetKey,
 }: Props) {
-
   const [courts, setCourts] = useState<Court[]>([])
   const [loading, setLoading] = useState(false)
-
-  const [courtType, setCourtType] = useState(initialCourtType ?? "")
-  const [court, setCourt] = useState(
-    initialCourtId ? String(initialCourtId) : ""
-  )
-
-  const pendingCourt = useRef(initialCourtId ? String(initialCourtId) : "")
+  const [loadedCourtType, setLoadedCourtType] = useState<string | null>(null)
+  const previousResetKey = useRef(resetKey)
 
   useEffect(() => {
-    if (initialCourtType) setCourtType(initialCourtType)
-  }, [initialCourtType])
-
-  useEffect(() => {
-    if (initialCourtId) {
-      pendingCourt.current = String(initialCourtId)
-      setCourt(String(initialCourtId))
-    }
-  }, [initialCourtId])
-
-  const firstRun = useRef(true)
-
-  useEffect(() => {
-    if (firstRun.current) {
-      firstRun.current = false
+    if (previousResetKey.current === resetKey) {
       return
     }
 
-    pendingCourt.current = ""
-    setCourtType("")
-    setCourt("")
-  }, [resetKey])
+    previousResetKey.current = resetKey
+    onCourtTypeChange("")
+    onChange(null)
+  }, [resetKey, onChange, onCourtTypeChange])
 
   useEffect(() => {
     if (!courtType) {
       setCourts([])
+      setLoadedCourtType("")
       return
     }
 
     let cancelled = false
-
     setLoading(true)
 
-    fetch(`/api/forms/courts/options?court_type=${encodeURIComponent(courtType)}`)
-      .then(res => res.json())
+    fetch(
+      `/api/forms/courts/options?court_type=${encodeURIComponent(courtType)}`,
+      { cache: "no-store" }
+    )
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to load courts")
+        }
+        return response.json()
+      })
       .then((data: Court[]) => {
-        if (cancelled) return
-
-        const list = Array.isArray(data) ? data : []
-
-        setCourts(list)
-
-        if (
-          pendingCourt.current &&
-          list.some(c => String(c.court_id) === pendingCourt.current)
-        ) {
-          setCourt(pendingCourt.current)
-        } else if (list.length === 1) {
-          setCourt(String(list[0].court_id))
-        } else {
-          setCourt("")
+        if (cancelled) {
+          return
         }
 
-        pendingCourt.current = ""
+        const list = Array.isArray(data) ? data : []
+        setCourts(list)
+        setLoadedCourtType(courtType)
       })
       .catch(() => {
-        if (!cancelled) setCourts([])
+        if (!cancelled) {
+          setCourts([])
+          setLoadedCourtType(courtType)
+        }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+        }
       })
 
     return () => {
@@ -121,63 +105,83 @@ export default function CourtSelect({
     }
   }, [courtType])
 
-  // Emit the selected court
   useEffect(() => {
-    const selected = courts.find(c => String(c.court_id) === court)
-
-    if (!selected) {
-      onChange(null)
+    if (loadedCourtType !== courtType) {
       return
     }
 
-    onChange({
-      court_id: selected.court_id,
-      court_type: courtType,
-      court_name: selected.court_name,
-    })
-  }, [court, courts])
+    const selected = courts.find((item) => item.court_id === courtId)
+    if (selected) {
+      return
+    }
 
-  const handleTypeChange = (value: string) => {
-    pendingCourt.current = ""
-    setCourtType(value)
-    // clear right away so the old court id is never emitted with the new type
-    setCourt("")
+    const nextCourt = courtId == null && courts.length === 1
+      ? courts[0]
+      : null
+
+    onChange(
+      nextCourt
+        ? {
+            court_id: nextCourt.court_id,
+            court_type: courtType,
+            court_name: nextCourt.court_name,
+          }
+        : null
+    )
+  }, [loadedCourtType, courtType, courts, courtId, onChange])
+
+  const handleCourtTypeChange = (nextCourtType: string) => {
+    setCourts([])
+    setLoadedCourtType(null)
+    setLoading(Boolean(nextCourtType))
+    onCourtTypeChange(nextCourtType)
+    onChange(null)
+  }
+
+  const handleCourtChange = (nextCourtId: string) => {
+    const selected = courts.find(
+      (item) => String(item.court_id) === nextCourtId
+    )
+
+    onChange(
+      selected
+        ? {
+            court_id: selected.court_id,
+            court_type: courtType,
+            court_name: selected.court_name,
+          }
+        : null
+    )
   }
 
   return (
     <div className="space-y-3">
-
       <label className="text-sm font-medium">{label}</label>
-
-      <div className="grid md:grid-cols-2 gap-4">
-
+      <div className="grid gap-4 md:grid-cols-2">
         <Select
           label="Court Level"
           name="court_type"
           value={courtType}
-          onChange={(e) => handleTypeChange(e.target.value)}
-          options={COURT_TYPES.map(type => ({
+          onChange={(event) => handleCourtTypeChange(event.target.value)}
+          options={COURT_TYPES.map((type) => ({
             label: type,
             value: type,
           }))}
         />
-
         <Select
           label="Court Station"
           name="court_id"
-          value={court}
-          onChange={(e) => setCourt(e.target.value)}
-          options={courts.map(c => ({
-            label: c.location
-              ? `${c.court_name} - ${c.location}`
-              : c.court_name,
-            value: String(c.court_id),
+          value={courtId != null ? String(courtId) : ""}
+          onChange={(event) => handleCourtChange(event.target.value)}
+          options={courts.map((court) => ({
+            label: court.location
+              ? `${court.court_name} - ${court.location}`
+              : court.court_name,
+            value: String(court.court_id),
           }))}
           disabled={!courtType || loading}
         />
-
       </div>
-
     </div>
   )
 }

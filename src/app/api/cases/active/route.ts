@@ -35,6 +35,9 @@ export async function GET(req: NextRequest) {
 
         const search = searchParams.get("search")?.trim() || ""
         const caseType = Number(searchParams.get("caseType") || "")
+        const courtType = searchParams.get("courtType")?.trim() || ""
+        const divisionId = Number(searchParams.get("division_id") || "")
+        const caseCodeId = Number(searchParams.get("case_code_id") || "")
         const status = searchParams.get("status") || ""
         const stage = searchParams.get("stage") || ""
         const region = Number(searchParams.get("region_id") || "")
@@ -92,6 +95,20 @@ export async function GET(req: NextRequest) {
 
         if (caseType) {
             where.cluster_id = caseType
+        }
+
+        if (courtType) {
+            where.courts = {
+                is: { court_type: courtType },
+            }
+        }
+
+        if (Number.isInteger(divisionId) && divisionId > 0) {
+            where.division_id = divisionId
+        }
+
+        if (Number.isInteger(caseCodeId) && caseCodeId > 0) {
+            where.case_code_id = caseCodeId
         }
 
         if (status) {

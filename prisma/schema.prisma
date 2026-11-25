@@ -19,6 +19,7 @@ enum CaseStage {
   MENTION
   HEARING
   JUDGMENT
+  RULING
   CLOSED
 }
 
@@ -252,6 +253,8 @@ model cases_tbl {
   assigned_to_id BigInt?
 
   court_id Int?
+  division_id Int?
+  case_code_id  Int?
 
   date_filed DateTime
 
@@ -279,6 +282,8 @@ model cases_tbl {
   linked_cases      cases_tbl[] @relation("RelatedCases")
 
   courts            court_tbl?  @relation(fields: [court_id], references: [court_id])
+  division   court_divisions_tbl? @relation(fields: [division_id], references: [division_id])
+  case_code  case_codes_tbl?      @relation(fields: [case_code_id], references: [case_code_id])
 
   @@index([court_id, status])
   @@index([case_stage])
@@ -329,7 +334,7 @@ model advocates_tbl {
   full_name        String
   law_firm         String
   email            String
-  phone            String
+  phone            String?
   address          String?
   is_external      Boolean             @default(false)
   is_active        Boolean             @default(true)
@@ -460,6 +465,33 @@ model court_tbl {
 
   @@unique([court_name, location])
 }
+
+model court_divisions_tbl {
+  division_id   Int    @id @default(autoincrement())
+  division_name String
+  court_type    String
+
+  cases cases_tbl[]
+
+  case_codes case_codes_tbl[]
+
+  @@unique([division_name, court_type])
+}
+
+model case_codes_tbl {
+  case_code_id Int    @id @default(autoincrement())
+  case_code    String
+  description  String?
+  court_type   String
+  division_id  Int?
+
+  division court_divisions_tbl? @relation(fields: [division_id], references: [division_id], onDelete: SetNull)
+
+  cases cases_tbl[]
+
+  @@unique([division_id, case_code])
+}
+
 
 model case_activity_tbl {
   activity_id BigInt @id @default(autoincrement())

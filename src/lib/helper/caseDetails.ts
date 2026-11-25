@@ -9,6 +9,8 @@ export type CaseDetailsInput = {
   cause_of_action: string
   date_filed: Date
   court_id: number | null
+  division_id: number
+  case_code_id: number
   cluster_id: number
   region_id: number
   station_id: number
@@ -73,6 +75,11 @@ export async function parseCaseDetails(
     return fail("Region and station are required", "station_id")
   }
 
+  const division_id = toId(body?.division_id)
+  const case_code_id = toId(body?.case_code_id)
+  if (!division_id) return fail("Court division is required", "division_id")
+  if (!case_code_id) return fail("Case code is required", "case_code_id")
+
   // court is optional
   let court_id: number | null = null
 
@@ -88,7 +95,7 @@ export async function parseCaseDetails(
     }
   }
 
-  const [cluster, station, court, related] = await Promise.all([
+  const [cluster, station, court, division, caseCode, related] = await Promise.all([
     prisma.cluster_tbl.findFirst({
       where: { cluster_id, is_active: true },
       select: { cluster_id: true },
@@ -102,9 +109,19 @@ export async function parseCaseDetails(
     court_id
       ? prisma.court_tbl.findUnique({
           where: { court_id },
-          select: { court_id: true },
+          select: { court_id: true, court_type: true },
         })
       : Promise.resolve(true),
+
+    prisma.court_divisions_tbl.findUnique({
+      where: { division_id },
+      select: { division_id: true, court_type: true },
+    }),
+
+    prisma.case_codes_tbl.findUnique({
+      where: { case_code_id },
+      select: { case_code_id: true, division_id: true, court_type: true },
+    }),
 
     related_reference
       ? prisma.cases_tbl.findUnique({
@@ -124,6 +141,17 @@ export async function parseCaseDetails(
 
   if (!court) {
     return fail("Selected court was not found", "court_id")
+  }
+
+  if (!division) return fail("Selected court division was not found", "division_id")
+  if (court_id && typeof court === "object" && court.court_type !== division.court_type) {
+    return fail("Selected division does not match the court level", "division_id")
+  }
+  if (!caseCode || caseCode.division_id !== division_id) {
+    return fail("Selected case code does not belong to this division", "case_code_id")
+  }
+  if (caseCode.court_type !== division.court_type) {
+    return fail("Selected case code does not match the court division", "case_code_id")
   }
 
   let related_case_id: bigint | null = null
@@ -156,6 +184,8 @@ export async function parseCaseDetails(
       cause_of_action,
       date_filed,
       court_id,
+      division_id,
+      case_code_id,
       cluster_id,
       region_id,
       station_id,

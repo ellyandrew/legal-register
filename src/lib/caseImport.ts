@@ -1,6 +1,7 @@
 import { CaseStage, CaseStatus } from "@prisma/client"
 import * as XLSX from "xlsx"
 import { prisma } from "@/lib/prisma"
+import { PARTY_LEVELS, PARTY_SIDES, PARTY_TYPES } from "@/lib/constants/party"
 
 type Row = Record<string, unknown>
 type CaseRow = {
@@ -51,8 +52,11 @@ export async function parseCaseImport(file: File): Promise<ParsedImport> {
   catch { return { cases: [], parties: [], advocates: [], errors: ["Could not read the Excel workbook. Please use the provided template."], warnings } }
 
   const caseSheet = sheetRows(workbook, "Cases")
-  const requiredHeaders = ["our ref. no.", "court case no.", "year filed", "region", "kws station", "current case status", "case stage", "cluster"]
+  const requiredHeaders = ["our ref. no.", "court case no.", "region", "kws station", "current case status", "case stage", "cluster"]
   for (const header of requiredHeaders) if (!caseSheet.header.includes(header)) errors.push(`Cases sheet is missing the “${header}” column.`)
+  if (!caseSheet.header.includes("year filed(date)") && !caseSheet.header.includes("year filed")) {
+    errors.push("Cases sheet is missing the “Year Filed(Date)” column.")
+  }
   const cases: CaseRow[] = []
   const references = new Set<string>(), caseNumbers = new Set<string>()
   for (let i = 0; i < caseSheet.rows.length; i++) {
@@ -60,7 +64,7 @@ export async function parseCaseImport(file: File): Promise<ParsedImport> {
     const reference = text(get(row, "our ref. no.", "our ref no", "reference number"))
     if (!reference) continue
     const caseNumber = text(get(row, "court case no.", "court case no", "case number"))
-    const filedValue = get(row, "year filed", "date filed")
+    const filedValue = get(row, "year filed(date)", "year filed", "date filed")
     const filed = parseDate(filedValue, true)
     const statusText = text(get(row, "current case status", "status")).toUpperCase().replaceAll(" ", "_")
     const stageText = text(get(row, "case stage", "stage")).toUpperCase().replaceAll(" ", "_")
@@ -94,15 +98,40 @@ export async function parseCaseImport(file: File): Promise<ParsedImport> {
   const partySheet = sheetRows(workbook, "Parties"), parties: PartyRow[] = [], partyKeys = new Set<string>(), partyReferences = new Map<string, string>()
   for (let i = 0; i < partySheet.rows.length; i++) {
     const row = partySheet.rows[i], rowNo = partySheet.start + i
-    const reference = text(get(row, "our ref. no.")), key = text(get(row, "party key")), name = text(get(row, "name"))
+    const reference = text(get(row, "our ref. no."))
+    const key = text(get(row, "party key")) || `P${String(rowNo - 1).padStart(3, "0")}`
+    const name = text(get(row, "name"))
     if (!reference && !key && !name) continue
     if (!references.has(reference)) errors.push(`Parties row ${rowNo}: reference “${reference || "(blank)"}” is not in the Cases sheet.`)
     if (!key || partyKeys.has(key)) errors.push(`Parties row ${rowNo}: Party Key must be present and unique.`)
     partyKeys.add(key)
     partyReferences.set(key, reference)
-    const type = text(get(row, "party type")), side = text(get(row, "party side"))
-    if (!name || !type || !side) errors.push(`Parties row ${rowNo}: Name, Party Type and Party Side are required.`)
-    parties.push({ row: rowNo, reference, key, name, idNumber: text(get(row, "id number")), phone: text(get(row, "phone")), type, side, level: text(get(row, "party level")) || null, isKws: truthy(get(row, "is kws")), isInitiator: truthy(get(row, "is initiator")) })
+    const type = text(get(row, "party type")).toUpperCase().replaceAll(" ", "_")
+    const side = text(get(row, "party side")).toUpperCase().replaceAll(" ", "_")
+    const level = text(get(row, "party level")) || null
+    const isKwsValue = text(get(row, "is kws"))
+    const isInitiatorValue = text(get(row, "is initiator"))
+    const isKws = truthy(get(row, "is kws"))
+    const isInitiator = truthy(get(row, "is initiator"))
+    if ((!name && !isKws) || !type || !side || !level) {
+      errors.push(`Parties row ${rowNo}: Name (unless Is KWS is Yes), Party Type, Party Side and Party Level are required.`)
+    }
+    if (!(PARTY_TYPES as readonly string[]).includes(type)) {
+      errors.push(`Parties row ${rowNo}: “${type || "(blank)"}” is not a valid Party Type.`)
+    }
+    if (!(PARTY_SIDES as readonly string[]).includes(side)) {
+      errors.push(`Parties row ${rowNo}: “${side || "(blank)"}” is not a valid Party Side.`)
+    }
+    if (level && !(PARTY_LEVELS as readonly string[]).includes(level)) {
+      errors.push(`Parties row ${rowNo}: “${level}” is not a valid Party Level.`)
+    }
+    if (isKwsValue && !["yes", "no", "true", "false", "1", "0"].includes(isKwsValue.toLowerCase())) {
+      errors.push(`Parties row ${rowNo}: Is KWS must be Yes or No.`)
+    }
+    if (isInitiatorValue && !["yes", "no", "true", "false", "1", "0"].includes(isInitiatorValue.toLowerCase())) {
+      errors.push(`Parties row ${rowNo}: Is Initiator must be Yes or No.`)
+    }
+    parties.push({ row: rowNo, reference, key, name, idNumber: text(get(row, "id number")), phone: text(get(row, "phone")), type, side, level, isKws, isInitiator })
   }
   const advocateSheet = sheetRows(workbook, "Advocates"), advocates: AdvocateRow[] = []
   for (let i = 0; i < advocateSheet.rows.length; i++) {
@@ -114,6 +143,10 @@ export async function parseCaseImport(file: File): Promise<ParsedImport> {
     if (!partyKeys.has(partyKey)) errors.push(`Advocates row ${rowNo}: Party Key “${partyKey || "(blank)"}” is not in the Parties sheet.`)
     else if (partyReferences.get(partyKey) !== reference) errors.push(`Advocates row ${rowNo}: Our Ref. No. does not match the case linked to Party Key “${partyKey}”.`)
     if (!name) errors.push(`Advocates row ${rowNo}: select a registered advocate or choose Other and enter a Manual Advocate Name.`)
+    const externalValue = text(get(row, "is external"))
+    if (externalValue && !["yes", "no", "true", "false", "1", "0"].includes(externalValue.toLowerCase())) {
+      errors.push(`Advocates row ${rowNo}: Is External must be Yes or No.`)
+    }
     advocates.push({ row: rowNo, reference, partyKey, name, firm: text(get(row, "law firm")), email: text(get(row, "email")), phone: text(get(row, "phone")), lsk: text(get(row, "lsk number")), external: truthy(get(row, "is external")) })
   }
   if (parties.length === 0) warnings.push("No party rows found. Cases can be imported without parties.")

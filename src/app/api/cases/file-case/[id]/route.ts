@@ -35,8 +35,17 @@ export async function GET(
         region_id: true,
         station_id: true,
         court_id: true,
+        division_id: true,
+        case_code_id: true,
 
         cluster: { select: { cluster_id: true, name: true } },
+        division: { select: { division_name: true } },
+        case_code: {
+          select: {
+            case_code: true,
+            description: true,
+          },
+        },
         region: { select: { region_name: true } },
         station: { select: { station_name: true } },
         courts: {
@@ -109,6 +118,8 @@ export async function PUT(
         cause_of_action: true,
         date_filed: true,
         court_id: true,
+        division_id: true,
+        case_code_id: true,
         cluster_id: true,
         region_id: true,
         station_id: true,
@@ -154,6 +165,8 @@ export async function PUT(
     }
 
     if (existing.court_id !== data.court_id) changes.push("court")
+    if (existing.division_id !== data.division_id) changes.push("court division")
+    if (existing.case_code_id !== data.case_code_id) changes.push("case code")
     if (existing.cluster_id !== data.cluster_id) changes.push("case type")
 
     if (
@@ -183,6 +196,8 @@ export async function PUT(
         cause_of_action: data.cause_of_action,
         date_filed: data.date_filed,
         court_id: data.court_id,
+        division_id: data.division_id,
+        case_code_id: data.case_code_id,
         cluster_id: data.cluster_id,
         region_id: data.region_id,
         station_id: data.station_id,

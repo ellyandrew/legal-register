@@ -61,6 +61,8 @@ export async function POST(req: Request) {
             cause_of_action: data.cause_of_action,
             date_filed: data.date_filed,
             court_id: data.court_id,
+            division_id: data.division_id,
+            case_code_id: data.case_code_id,
             cluster_id: data.cluster_id,
             region_id: data.region_id,
             station_id: data.station_id,

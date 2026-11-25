@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Network, AlertCircle } from "lucide-react"
 import Select from "@/components/forms/Select"
 
@@ -23,11 +23,16 @@ export default function ClusterSelect({
   value,
 }: Props) {
   const [clusters, setClusters] = useState<Cluster[]>([])
-  const [clusterId, setClusterId] = useState(
-    value != null ? String(value) : ""
-  )
+  const [internalClusterId, setInternalClusterId] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const previousResetKey = useRef(resetKey)
+  const isControlled = value !== undefined
+  const clusterId = isControlled
+    ? value != null
+      ? String(value)
+      : ""
+    : internalClusterId
 
   // FETCH CLUSTERS
   useEffect(() => {
@@ -73,20 +78,22 @@ export default function ClusterSelect({
     }
   }, [])
 
-  // SYNCHRONIZE VALUE FROM PARENT
   useEffect(() => {
-    setClusterId(value != null ? String(value) : "")
-  }, [value])
+    if (previousResetKey.current === resetKey) {
+      return
+    }
 
-  // RESET SELECTION
-  useEffect(() => {
-    setClusterId("")
-  }, [resetKey])
+    previousResetKey.current = resetKey
+    setInternalClusterId("")
+    onChange(null)
+  }, [resetKey, onChange])
 
   // HANDLE SELECTION
   const handleChange = useCallback(
     (nextId: string) => {
-      setClusterId(nextId)
+      if (!isControlled) {
+        setInternalClusterId(nextId)
+      }
 
       if (!nextId) {
         onChange(null)
@@ -99,7 +106,7 @@ export default function ClusterSelect({
 
       onChange(selected ?? null)
     },
-    [clusters, onChange]
+    [clusters, isControlled, onChange]
   )
 
   // KEEP PARENT STATE SYNCHRONIZED WHEN CLUSTERS LOAD
@@ -114,10 +121,6 @@ export default function ClusterSelect({
       onChange(selected)
     }
   }, [clusters, clusterId, onChange])
-
-  const selectedCluster = clusters.find(
-    (item) => item.cluster_id === Number(clusterId)
-  )
 
   return (
     <div className="w-full space-y-2">

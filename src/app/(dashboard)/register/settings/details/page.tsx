@@ -66,7 +66,7 @@ const SETTINGS_GROUPS = [
 
   {
   title: "Courts & Advocates",
-  roles: ["SUPER_ADMIN", "ADMIN"],
+  roles: ["SUPER_ADMIN", "LEGAL_CLERK"],
   items: [
     {
       title: "Court Management",
@@ -74,6 +74,13 @@ const SETTINGS_GROUPS = [
       icon: Landmark,
       href: "/register/settings/courts/list",
       permission: PERMISSIONS.VIEW_COURTS,
+    },
+    {
+      title: "Division Management",
+      description: "Manage court divisions by court level",
+      icon: GitBranch,
+      href: "/register/settings/divisions/list",
+      permission: PERMISSIONS.VIEW_DIVISIONS,
     },
     {
       title: "Advocate Management",
@@ -87,7 +94,7 @@ const SETTINGS_GROUPS = [
 
   {
     title: "Reports & Audit",
-    roles: ["SUPER_ADMIN"],
+    roles: ["SUPER_ADMIN", "HOD_LEGAL", "REGIONAL_LEGAL_OFFICER"],
     items: [
       {
         title: "Case Reports",

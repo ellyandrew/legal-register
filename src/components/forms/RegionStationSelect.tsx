@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Building2, MapPin } from "lucide-react"
 
 import Select from "@/components/forms/Select"
@@ -43,6 +43,7 @@ export default function RegionStationSelect({
 }: Props) {
     const [regions, setRegions] = useState<Region[]>([])
     const [loading, setLoading] = useState(false)
+    const previousResetKey = useRef(resetKey)
 
     useEffect(() => {
         async function loadLocations() {
@@ -80,10 +81,16 @@ export default function RegionStationSelect({
             return
         }
 
+        if (previousResetKey.current === resetKey) {
+            return
+        }
+
+        previousResetKey.current = resetKey
+
         onRegionChange(null)
         onStationChange(null)
 
-    }, [resetKey])
+    }, [resetKey, onRegionChange, onStationChange])
 
     const selectedRegion =
         regions.find(

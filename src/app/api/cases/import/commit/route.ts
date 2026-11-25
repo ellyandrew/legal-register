@@ -7,6 +7,7 @@ import { parseCaseImport, validateCaseImport } from "@/lib/caseImport"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/logger"
 import { EntityType, EventAction } from "@/lib/constants/activity"
+import { KWS_NAME } from "@/lib/constants/party"
 
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions)
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
           reference_number: item.reference, case_number: item.caseNumber, date_filed: item.filed,
           case_stage: item.stage, status: item.status, cause_of_action: item.cause || null,
           region_id: item.regionId, station_id: item.stationId, cluster_id: item.clusterId,
-          court_id: Number(item.courtId),
+          court_id: item.courtId,
           created_by_id: BigInt(session.user.id),
         }, select: { case_id: true, reference_number: true } })
         caseIds.set(created.reference_number, created.case_id)
@@ -39,7 +40,10 @@ export async function POST(request: NextRequest) {
         const caseId = caseIds.get(party.reference)
         if (!caseId) throw new Error(`Party ${party.key} references an unavailable imported case.`)
         const created = await tx.party_tbl.create({ data: {
-          case_id: caseId, name: party.name, id_number: party.idNumber || "", phone: party.phone || null,
+          case_id: caseId,
+          name: party.isKws ? KWS_NAME : party.name,
+          id_number: party.idNumber || "",
+          phone: party.phone || null,
           party_type: party.type, party_side: party.side,
           party_level: party.level, is_kws: party.isKws, is_initiator: party.isInitiator,
         }, select: { party_id: true } })

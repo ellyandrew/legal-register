@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   Save,
@@ -16,6 +16,7 @@ import Input from "@/components/forms/Input"
 import CourtSelect from "@/components/forms/CourtSelect"
 import ClusterSelect from "@/components/forms/ClusterSelect"
 import RegionStationSelect from "@/components/forms/RegionStationSelect"
+import CaseClassificationSelect, { type CaseClassification } from "@/components/forms/CaseClassificationSelect"
 
 import { useToast } from "@/components/ui/Toast"
 
@@ -34,6 +35,8 @@ export type CaseDetails = {
     court_name: string
     court_type: string
   } | null
+  division_id: number | null
+  case_code_id: number | null
   related_case: { reference_number: string } | null
   _count: {
     parties: number
@@ -87,8 +90,51 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
     relatedCaseReference: initial?.related_case?.reference_number ?? "",
   })
 
-  const [court, setCourt] = useState<{ court_id: number } | null>(
-    initial?.courts ? { court_id: initial.courts.court_id } : null
+  const [courtType, setCourtType] = useState(
+    initial?.courts?.court_type ?? ""
+  )
+  const [court, setCourt] = useState<{
+    court_id: number
+    court_type: string
+    court_name: string
+  } | null>(
+    initial?.courts
+      ? {
+          court_id: initial.courts.court_id,
+          court_type: initial.courts.court_type,
+          court_name: initial.courts.court_name,
+        }
+      : null
+  )
+  const [classification, setClassification] = useState<CaseClassification | null>(
+    initial?.division_id && initial.case_code_id
+      ? { division_id: initial.division_id, case_code_id: initial.case_code_id }
+      : null
+  )
+  const [classificationError, setClassificationError] = useState("")
+
+  const handleClassificationChange = useCallback(
+    (value: CaseClassification | null) => {
+      setClassification(value)
+      setClassificationError("")
+    },
+    []
+  )
+
+  const handleCourtTypeChange = useCallback((value: string) => {
+    setCourtType(value)
+    setCourt(null)
+  }, [])
+
+  const handleCourtChange = useCallback(
+    (value: {
+      court_id: number
+      court_type: string
+      court_name: string
+    } | null) => {
+      setCourt(value)
+    },
+    []
   )
 
   const [cluster, setCluster] = useState<{ cluster_id: number } | null>(
@@ -153,6 +199,12 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
       return
     }
 
+    if (!classification) {
+      setClassificationError("Court division and case code are required")
+      toast("Select a court division and case code", "error")
+      return
+    }
+
     try {
 
       setSaving(true)
@@ -172,6 +224,8 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
             date_filed: form.dateFiled,
             related_case_reference: form.relatedCaseReference.trim(),
             court_id: court?.court_id ?? null,
+            division_id: classification.division_id,
+            case_code_id: classification.case_code_id,
             cluster_id: cluster.cluster_id,
             region_id: regionId.region_id,
             station_id: stationId.station_id,
@@ -235,10 +289,11 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
           <div className="space-y-2 col-span-2">
             <CourtSelect
               label=""
-              resetKey={resetKey}
-              initialCourtId={initial?.courts?.court_id}
-              initialCourtType={initial?.courts?.court_type}
-              onChange={setCourt}
+              courtType={courtType}
+              courtId={court?.court_id}
+              onCourtTypeChange={handleCourtTypeChange}
+              onChange={handleCourtChange}
+              // resetKey={resetKey}
             />
           </div>
 
@@ -281,12 +336,21 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
         <div className="p-6 grid md:grid-cols-2 xl:grid-cols-3 gap-5">
 
           {/* CASE TYPE (cluster) */}
-          <div className="space-y-2">
+          <div className="space-y-2 md:col-span-2 xl:col-span-3">
             <ClusterSelect
               label="Case Type"
-              value={cluster?.cluster_id}
+              value={cluster?.cluster_id ?? null}
               onChange={setCluster}
-              resetKey={resetKey}
+              // resetKey={resetKey}
+            />
+          </div>
+
+          <div className="space-y-2 md:col-span-2 xl:col-span-3">
+            <CaseClassificationSelect
+              courtType={courtType}
+              value={classification}
+              onChange={handleClassificationChange}
+              error={classificationError}
             />
           </div>
 
@@ -353,7 +417,7 @@ export default function CaseDetailsStep({ initial, onSaved, submitLabel, onCance
               stationValue={stationId?.station_id}
               onRegionChange={(region) => { setRegionId(region) }}
               onStationChange={(station) => { setStationId(station) }}
-              resetKey={resetKey}
+              // resetKey={resetKey}
             />
           </div>
         </div>

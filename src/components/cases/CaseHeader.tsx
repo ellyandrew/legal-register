@@ -147,6 +147,14 @@ export default function CaseHeader({
             {data.cluster?.name ?? "-"}
           </MetaCard>
 
+          <MetaCard label="Court Division" icon={Landmark}>
+            {data.division?.division_name ?? "-"}
+          </MetaCard>
+
+          <MetaCard label="Case Code" icon={Folder}>
+            {data.case_code?.case_code ?? "-"}
+          </MetaCard>
+
           {/* STAGE: always shown, only clickable for workflow officers */}
           <MetaCard
             label="Stage"
