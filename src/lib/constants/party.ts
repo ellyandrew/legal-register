@@ -3,6 +3,7 @@ export const KWS_NAME = "Kenya Wildlife Service"
 // stored upper case, shown with formatText() ("INTERESTED_PARTY" -> "Interested Party")
 export const PARTY_TYPES = [
   "PLAINTIFF",
+  "CLAIMANT",
   "DEFENDANT",
   "APPLICANT",
   "RESPONDENT",
@@ -20,7 +21,7 @@ export const PARTY_SIDES = [
   "OTHER",
 ] as const
 
-const CLAIMANT_TYPES = ["PLAINTIFF", "APPLICANT", "PETITIONER", "APPELLANT"]
+const CLAIMANT_TYPES = ["PLAINTIFF", "CLAIMANT", "APPLICANT", "PETITIONER", "APPELLANT"]
 const RESPONDENT_TYPES = ["DEFENDANT", "RESPONDENT"]
 
 // 1 -> 1st, 2 -> 2nd, 11 -> 11th, 22 -> 22nd ...

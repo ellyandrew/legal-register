@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Users, UserRound, IdCard, Phone, ShieldCheck } from "lucide-react"
 
@@ -12,7 +12,6 @@ import { formatText } from "@/lib/helper/formatText"
 import {
   KWS_NAME,
   PARTY_LEVELS,
-  PARTY_SIDES,
   PARTY_TYPES,
   defaultSideForType,
   nextFreeLevel,
@@ -56,21 +55,18 @@ export default function PartyFormModal({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
 
-  const sideTouched = useRef(false)
   const kwsTaken = parties.some((p) => p.is_kws && p.party_id !== editing?.party_id)
 
   useEffect(() => {
     if (!open) return
 
     setErrors({})
-    sideTouched.current = !!editing
-
     if (editing) {
       setSource(editing.is_kws ? "KWS" : "EXTERNAL")
       setForm({
         party_type: editing.party_type,
         party_level: editing.party_level ?? "",
-        party_side: editing.party_side,
+        party_side: editing.party_side || defaultSideForType(editing.party_type),
         name: editing.is_kws ? "" : editing.name,
         id_number: editing.id_number ?? "",
         phone: editing.phone ?? "",
@@ -101,9 +97,7 @@ export default function PartyFormModal({
       ...prev,
       party_type: type,
       party_level: nextFreeLevel(used),
-      party_side: sideTouched.current
-        ? prev.party_side
-        : defaultSideForType(type),
+      party_side: defaultSideForType(type),
     }))
 
     setErrors((prev) => ({ ...prev, party_type: "", party_level: "" }))
@@ -115,7 +109,6 @@ export default function PartyFormModal({
 
     if (!form.party_type) next.party_type = "Party type is required"
     if (!form.party_level) next.party_level = "Party level is required"
-    if (!form.party_side) next.party_side = "Party side is required"
 
     if (source === "EXTERNAL") {
       if (!form.name.trim()) next.name = "Party name is required"
@@ -223,15 +216,14 @@ export default function PartyFormModal({
           {(
             [
               { value: "KWS", label: KWS_NAME, icon: ShieldCheck },
-              { value: "EXTERNAL", label: "External party", icon: UserRound },
+              { value: "EXTERNAL", label: "Other party", icon: UserRound },
             ] as const
           ).map((option) => {
 
             const Icon = option.icon
 
             // KWS can only be added once, and an existing party keeps its kind
-            const disabled =
-              !!editing || (option.value === "KWS" && kwsTaken)
+            const disabled = !!editing || (option.value === "KWS" && kwsTaken)
 
             return (
               <button
@@ -260,7 +252,7 @@ export default function PartyFormModal({
       </div>
 
       {/* ROLE */}
-      <div className="grid md:grid-cols-3 gap-5">
+      <div className="grid md:grid-cols-2 gap-5">
 
         <div>
           <Select
@@ -291,25 +283,6 @@ export default function PartyFormModal({
           />
           {errors.party_level && (
             <p className="text-xs text-red-600 mt-1.5">{errors.party_level}</p>
-          )}
-        </div>
-
-        <div>
-          <Select
-            label="Party Side"
-            name="party_side"
-            value={form.party_side}
-            onChange={(e) => {
-              sideTouched.current = true
-              change("party_side", e.target.value)
-            }}
-            options={PARTY_SIDES.map((side) => ({
-              label: formatText(side),
-              value: side,
-            }))}
-          />
-          {errors.party_side && (
-            <p className="text-xs text-red-600 mt-1.5">{errors.party_side}</p>
           )}
         </div>
 
