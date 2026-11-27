@@ -5,6 +5,7 @@ import { EntityType, EventAction } from "@/lib/constants/activity"
 import { authorizeCase } from "@/lib/helper/caseParties"
 import {
   DOCUMENT_CATEGORIES,
+  isDocumentTypeForCategory,
   DOCUMENT_MIME_TYPES,
   MAX_DOCUMENT_MB,
   MAX_FILES_PER_UPLOAD,
@@ -18,7 +19,11 @@ import {
 
 export const runtime = "nodejs"
 
-type FieldError = { index: number; field: "title" | "category" | "file"; message: string }
+type FieldError = {
+  index: number
+  field: "title" | "category" | "documentType" | "description" | "file"
+  message: string
+}
 
 export async function GET(
   req: Request,
@@ -39,6 +44,8 @@ export async function GET(
         title: true,
         fileName: true,
         category: true,
+        document_type: true,
+        description: true,
         file_type: true,
         file_size: true,
         status: true,
@@ -65,8 +72,7 @@ export async function GET(
   }
 }
 
-// multipart body: one "files" entry per file, and a "meta" entry for each,
-// in the same order: JSON { title, category }
+// multipart body: one "files" entry per file, and a matching metadata entry.
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -125,6 +131,8 @@ export async function POST(
       buffer: Buffer
       title: string
       category: string
+      documentType: string
+      description: string | null
       key?: string
     }[] = []
 
@@ -132,6 +140,8 @@ export async function POST(
       const file = files[i]
       const title = String(metas[i]?.title ?? "").trim()
       const category = String(metas[i]?.category ?? "").trim()
+      const documentType = String(metas[i]?.documentType ?? "").trim()
+      const description = String(metas[i]?.description ?? "").trim() || null
 
       if (!title) {
         errors.push({ index: i, field: "title", message: "Title is required" })
@@ -139,8 +149,20 @@ export async function POST(
         errors.push({ index: i, field: "title", message: "Title is too long" })
       }
 
-      if (!DOCUMENT_CATEGORIES.includes(category)) {
+      if (!(DOCUMENT_CATEGORIES as readonly string[]).includes(category)) {
         errors.push({ index: i, field: "category", message: "Select a valid category" })
+      }
+
+      if (!isDocumentTypeForCategory(category, documentType)) {
+        errors.push({
+          index: i,
+          field: "documentType",
+          message: "Select a document type that belongs to the selected category",
+        })
+      }
+
+      if (description && description.length > 191) {
+        errors.push({ index: i, field: "description", message: "Description must be 191 characters or fewer" })
       }
 
       if (!DOCUMENT_MIME_TYPES.includes(file.type)) {
@@ -173,7 +195,7 @@ export async function POST(
         continue
       }
 
-      prepared.push({ file, buffer, title, category })
+      prepared.push({ file, buffer, title, category, documentType, description })
     }
 
     if (errors.length > 0) {
@@ -196,6 +218,8 @@ export async function POST(
         fileName: displayName(item.file.name),
         fileUrl: item.key!,
         category: item.category,
+        document_type: item.documentType,
+        description: item.description,
         file_type: item.file.type,
         file_size: BigInt(item.file.size),
         uploaded_by_id: auth.actorId,

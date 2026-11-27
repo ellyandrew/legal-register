@@ -212,8 +212,7 @@ export default function LoginPage() {
           <div className="relative z-10 border-t border-white/10 pt-6">
 
             <p className="text-sm text-white/70 leading-relaxed">
-              Authorized users only. All activities within this system are
-              monitored and logged. Unauthorized access is prohibited.
+              
             </p>
 
           </div>
@@ -351,7 +350,7 @@ export default function LoginPage() {
                 href="/"
                 className="text-sm text-[#546512] hover:underline"
               >
-                ← Return to homepage
+                Return to homepage
               </Link>
 
             </div>

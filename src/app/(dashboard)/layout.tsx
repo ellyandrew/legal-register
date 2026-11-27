@@ -10,7 +10,7 @@ import Link from "next/link"
 import {
   LayoutDashboard,
   Scale,
-  Gavel,
+  CalendarClock,
   FolderOpen,
   FileText,
   Users,
@@ -24,8 +24,8 @@ import {
   UserCircle2,
   PanelLeftClose,
   PanelLeftOpen,
-  FileUp,
 } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 
 import {
   useEffect,
@@ -38,7 +38,7 @@ import SessionWarning from "@/components/ui/WarningModal"
 type NavItem = {
   label: string
   href: string
-  icon: any
+  icon: LucideIcon
 }
 
 export default function DashboardLayout({
@@ -95,9 +95,9 @@ export default function DashboardLayout({
       icon: Scale,
     },
     {
-      label: "Hearings",
-      href: "/register/hearings/details",
-      icon: Gavel,
+      label: "Activities",
+      href: "/register/activities",
+      icon: CalendarClock,
     },
     {
       label: "Litigation Register",

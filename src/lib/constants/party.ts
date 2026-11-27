@@ -11,6 +11,7 @@ export const PARTY_TYPES = [
   "APPELLANT",
   "INTERESTED_PARTY",
   "GARNISHEE",
+  "OTHER",
 ] as const
 
 export const PARTY_SIDES = [

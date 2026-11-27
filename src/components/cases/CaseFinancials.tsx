@@ -424,7 +424,7 @@ function FinanceInput({
 }: any) {
 
   return (
-    <div className="border border-gray-200 rounded-2xl p-5">
+    <div className="border border-gray-200 border-gray-200 rounded-2xl p-5">
 
       <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
         {label}

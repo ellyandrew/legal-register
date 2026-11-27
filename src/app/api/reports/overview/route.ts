@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth"
 import { NextRequest, NextResponse } from "next/server"
-import { CaseStatus, CaseStage } from "@prisma/client"
+import { CaseActivityStatus, CaseStatus, CaseStage } from "@prisma/client"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { safeJson } from "@/lib/json"
@@ -24,18 +24,23 @@ export async function GET(request: NextRequest) {
   if (!user?.isActive) return NextResponse.json({ error: "User not found" }, { status: 404 })
 
   const roles = session.user.roles ?? []
-  const unrestricted = roles.some(role => ["LEGAL_CLERK", "HOD_LEGAL"].includes(role))
-  const regional = roles.includes("REGIONAL_LEGAL_OFFICER") || roles.includes("LEGAL_OFFICER")
+  const unrestricted = roles.some(role =>
+    ["LEGAL_CLERK", "HOD_LEGAL", "SUPER_ADMIN"].includes(role),
+  )
+  const assignedOfficer = roles.includes("LEGAL_OFFICER") && !unrestricted
+  const regional = roles.includes("REGIONAL_LEGAL_OFFICER") && !unrestricted
 
   const where: Record<string, any> = {}
 
   if (!unrestricted) {
-    if (regional && user.region_id) where.region_id = user.region_id
+    if (assignedOfficer) where.assigned_to_id = BigInt(session.user.id)
+    else if (regional && user.region_id) where.region_id = user.region_id
     else if (user.station_id) where.station_id = user.station_id
     else return NextResponse.json({ error: "User location not assigned" }, { status: 403 })
   }
 
   const days = Math.min(3650, Math.max(1, Number(request.nextUrl.searchParams.get("days")) || 30))
+  const now = new Date()
   const from = new Date()
   from.setDate(from.getDate() - days)
   where.date_filed = { gte: from }
@@ -51,7 +56,14 @@ export async function GET(request: NextRequest) {
         cluster: { select: { name: true } }, courts: { select: { court_name: true, court_type: true } },
         assignedTo: { select: { full_name: true } },
         financial: { select: { amount_claimed: true, amount_awarded: true, costs: true, saving: true } },
-        hearings: { select: { hearing_date: true, next_date: true } },
+        activities: {
+          where: {
+            activity_status: CaseActivityStatus.UPCOMING,
+            scheduled_at: { gte: now },
+          },
+          orderBy: { scheduled_at: "asc" },
+          select: { activity_title: true, scheduled_at: true },
+        },
       },
     })
 
@@ -71,7 +83,7 @@ export async function GET(request: NextRequest) {
       metrics: {
         totalCases: cases.length, recentCases, activeCases: active.length,
         closedCases: cases.length - active.length,
-        upcomingHearings: cases.reduce((sum, item) => sum + item.hearings.filter(h => h.next_date && h.next_date >= new Date()).length, 0),
+        upcomingActivities: cases.reduce((sum, item) => sum + item.activities.length, 0),
         awaitingJudgment: cases.filter(item => item.status === CaseStatus.ACTIVE_AWAITING_JUDGMENT).length,
         claimed, awarded, successRate: concluded ? Math.round((wonOrSettled / concluded) * 100) : 0,
       },
@@ -83,7 +95,8 @@ export async function GET(request: NextRequest) {
         court: item.courts?.court_name ?? "—", courtType: item.courts?.court_type ?? "—",
         assignedTo: item.assignedTo?.full_name ?? "Unassigned", cause: item.cause_of_action ?? "—",
         amountClaimed: item.financial?.amount_claimed ?? 0, amountAwarded: item.financial?.amount_awarded ?? 0,
-        nextHearing: item.hearings.map(h => h.next_date).filter((date): date is Date => !!date && date >= new Date()).sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
+        nextActivity: item.activities[0]?.activity_title ?? null,
+        nextActivityDate: item.activities[0]?.scheduled_at ?? null,
       })),
     }))
   } catch (error) {

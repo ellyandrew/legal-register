@@ -38,6 +38,13 @@ export async function POST(
 
     if (!party) return fail("Party not found", 404)
 
+    const caseRecord = await prisma.cases_tbl.findUnique({
+      where: { case_id: auth.case_id },
+      select: { region_id: true },
+    })
+
+    if (!caseRecord) return fail("Case not found", 404)
+
     const body = await req.json()
 
     let data: Prisma.case_advocate_tblUncheckedCreateInput
@@ -47,11 +54,28 @@ export async function POST(
 
       const advocate = await prisma.advocates_tbl.findUnique({
         where: { public_id: String(body?.advocate_public_id ?? "") },
-        select: { advocate_id: true, full_name: true, is_active: true },
+        select: {
+          advocate_id: true,
+          full_name: true,
+          is_active: true,
+          is_external: true,
+          advocateRegions: { select: { region_id: true } },
+        },
       })
 
-      if (!advocate || !advocate.is_active) {
-        return fail("Select an active advocate", 400, "advocate")
+      if (
+        !advocate ||
+        !advocate.is_active ||
+        advocate.is_external ||
+        !advocate.advocateRegions.some(
+          ({ region_id }) => region_id === caseRecord.region_id,
+        )
+      ) {
+        return fail(
+          "Select an active internal advocate assigned to this case region",
+          400,
+          "advocate",
+        )
       }
 
       const duplicate = await prisma.case_advocate_tbl.findFirst({

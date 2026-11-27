@@ -16,6 +16,7 @@ type Props = {
   onChange: (value: AdvocateOption | null) => void
   // advocates already on this party are hidden
   partyId?: string
+  casePublicId: string
   error?: string
 }
 
@@ -24,6 +25,7 @@ export default function AdvocateSelect({
   value,
   onChange,
   partyId,
+  casePublicId,
   error,
 }: Props) {
 
@@ -34,20 +36,6 @@ export default function AdvocateSelect({
 
   const wrapRef = useRef<HTMLDivElement>(null)
 
-  // close when clicking outside
-  // useEffect(() => {
-  //   const onMouseDown = (e: MouseEvent) => {
-  //     if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-  //       setOpen(false)
-  //     }
-  //   }
-
-  //   document.addEventListener("mousedown", onMouseDown)
-
-  //   return () => document.removeEventListener("mousedown", onMouseDown)
-  // }, [])
-
-  // search (after a short pause) while the list is open
   useEffect(() => {
     if (!open) return
 
@@ -60,6 +48,8 @@ export default function AdvocateSelect({
       try {
 
         const params = new URLSearchParams({ search: search.trim() })
+
+        params.set("case_public_id", casePublicId)
 
         if (partyId) params.set("party_id", partyId)
 
@@ -84,7 +74,7 @@ export default function AdvocateSelect({
       cancelled = true
       clearTimeout(timer)
     }
-  }, [open, search, partyId])
+  }, [open, search, partyId, casePublicId])
 
   const select = (option: AdvocateOption) => {
     onChange(option)

@@ -100,6 +100,14 @@ export default function CreateLegalUserPage() {
       newErrors.role = "Role is required"
     }
 
+    if (!form.region) {
+      newErrors.region = "Region is required"
+    }
+
+    if (!form.station) {
+      newErrors.station = "Station is required"
+    }
+
     setErrors(newErrors)
 
     return Object.keys(newErrors).length === 0
@@ -397,6 +405,12 @@ export default function CreateLegalUserPage() {
                       }))
                     }}
                   />
+
+                  {(errors.region || errors.station) && (
+                    <p className="mt-2 text-sm text-red-600">
+                      {errors.region || errors.station}
+                    </p>
+                  )}
 
                 </div>
               </div>

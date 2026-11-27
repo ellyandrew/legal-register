@@ -22,7 +22,7 @@ export const CASE_TABS = [
   { key: "parties", label: "Parties & Advocates", icon: Users },
   { key: "documents", label: "Documents", icon: FolderOpen },
   { key: "activities", label: "Activities", icon: CalendarClock },
-  { key: "hearings", label: "Hearings", icon: Gavel },
+  // { key: "hearings", label: "Hearings", icon: Gavel },
   { key: "financials", label: "Financials", icon: Wallet },
   { key: "timeline", label: "Timeline", icon: Clock3 },
 ]

@@ -14,8 +14,7 @@ import CaseTimeline from "@/components/cases/CaseTimeline"
 import CreateCaseParties from "@/components/cases/CreateCaseParties"
 import CaseActivities from "@/components/cases/CaseActivities"
 import CaseExpenses from "@/components/cases/CaseExpenses"
-import CaseFinancials from "@/components/cases/CaseFinancials"
-import CaseHearings from "@/components/cases/CaseHearings"
+
 import { useToast } from "@/components/ui/Toast"
 
 const LEGACY_TABS = ["hearings", "financials", "timeline"]
@@ -303,15 +302,6 @@ export default function CaseDetailsPage() {
                 <div className="bg-white border rounded-2xl h-48 animate-pulse" />
             )}
 
-            {activeTab === "hearings" && legacy && (
-                <CaseHearings
-                    hearings={legacy.hearings || []}
-                    onAddHearing={addHearing}
-                    onUpdateHearing={updateHearing}
-                    onDeleteHearing={deleteHearing}
-                    onRefresh={loadLegacy}
-                />
-            )}
 
             {/* Financials: the amounts, then every expense until the case is closed */}
             {activeTab === "financials" && (

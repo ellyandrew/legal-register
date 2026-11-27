@@ -5,20 +5,20 @@ import { useEffect, useState } from "react"
 import {
   Scale,
   Gavel,
-  Landmark,
   ShieldCheck,
   Wallet,
   TrendingUp,
   Users,
-  BellRing,
-  CalendarClock,
   ArrowUpRight,
   Activity,
-  FileText,
   BarChart3, FileClock, Settings,
 } from "lucide-react"
 import DashboardSkeleton2 from "@/components/ui/DashboardSkeleton2"
 import { usePermissions } from "@/hooks/usePermissions"
+import RecentActivities, { type RecentActivityItem } from "./RecentActivities"
+import UpcomingActivities, {
+  type UpcomingActivityItem,
+} from "./UpcomingActivities"
 
 export default function SuperAdminDashboard() {
 
@@ -61,9 +61,8 @@ export default function SuperAdminDashboard() {
 
   const stats = data?.stats || {}
 
-  const logs = data?.logs || []
-
-  const hearings = data?.hearings || []
+  const logs: RecentActivityItem[] = data?.logs ?? []
+  const upcomingActivities: UpcomingActivityItem[] = data?.upcomingActivities ?? []
 
   return (
     <div className="space-y-8">
@@ -187,13 +186,13 @@ export default function SuperAdminDashboard() {
 
               <p className="text-sm text-gray-500">
 
-                Upcoming Hearings
+                Upcoming Activities
 
               </p>
 
               <h2 className="text-1xl font-bold text-[#1f2937] mt-2">
 
-                {stats.hearings || 0}
+                {stats.upcomingActivities || 0}
 
               </h2>
 
@@ -212,7 +211,7 @@ export default function SuperAdminDashboard() {
 
           <p className="mt-6 text-sm text-gray-500">
 
-            Scheduled court appearances and hearing dates
+            Scheduled case activities
 
           </p>
 
@@ -464,143 +463,13 @@ export default function SuperAdminDashboard() {
       {/* THIRD GRID */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
-        {/* UPCOMING HEARINGS */}
-        <div className="bg-white rounded-2xl border border-[#e5e7eb] shadow-sm p-6">
-
-          <div className="flex items-center justify-between">
-
-            <div>
-
-              <h2 className="text-lg font-semibold text-[#1f2937]">
-
-                Upcoming Hearings
-
-              </h2>
-
-              <p className="text-sm text-gray-500 mt-1">
-
-                Scheduled court sessions and appearances
-
-              </p>
-
-            </div>
-
-            <BellRing
-              size={22}
-              className="text-[#546512]"
-            />
-
-          </div>
-
-          <div className="mt-6 space-y-4">
-
-            {hearings.length > 0 ? (
-              hearings.map((hearing: any) => (
-
-                <div
-                  key={hearing.id}
-                  className="border border-[#edf0f2] rounded-2xl p-4 hover:bg-[#fafafa] transition"
-                >
-
-                  <div className="flex items-start justify-between gap-4">
-
-                    <div>
-
-                      <p className="font-semibold text-[#1f2937]">
-
-                        {hearing.caseNumber}
-
-                      </p>
-
-                      <p className="text-sm text-gray-500 mt-1">
-
-                        {hearing.claimant}
-
-                      </p>
-
-                      <p className="text-xs text-gray-400 mt-2">
-
-                        {hearing.station}
-
-                      </p>
-
-                    </div>
-
-                    <div className="text-right">
-
-                      <p className="text-sm font-medium text-[#546512]">
-
-                        {hearing.date}
-
-                      </p>
-
-                      <p className="text-xs text-gray-500 mt-1">
-
-                        {hearing.time}
-
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                </div>
-
-              ))
-            ) : (
-
-              <div className="text-center py-10">
-
-                <Landmark
-                  size={42}
-                  className="mx-auto text-gray-300"
-                />
-
-                <p className="text-sm text-gray-500 mt-3">
-
-                  No upcoming hearings scheduled
-
-                </p>
-
-              </div>
-
-            )}
-
-          </div>
-
-        </div>
+        <UpcomingActivities items={upcomingActivities} />
 
         {/* RECENT ACTIVITY */}
-        <div className="bg-white rounded-2xl border border-[#e5e7eb] shadow-sm p-6">
-
-          <div className="flex items-center justify-between mb-6">
-
-            <div>
-
-              <h2 className="text-lg font-semibold text-[#1f2937]">
-
-                Recent Legal Activity
-
-              </h2>
-
-              <p className="text-sm text-gray-500 mt-1">
-
-                Latest operational updates and system events
-
-              </p>
-
-            </div>
-
-            <ArrowUpRight
-              size={22}
-              className="text-[#546512]"
-            />
-
-          </div>
-
-          {/* <MyActivity logs={logs} /> */}
-
-        </div>
+        <RecentActivities
+          items={logs}
+          title="Recent Legal Activity"
+        />
 
       </div>
 

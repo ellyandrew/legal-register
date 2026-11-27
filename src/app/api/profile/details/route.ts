@@ -5,7 +5,6 @@ import { prisma } from "@/lib/prisma";
 import { safeJson } from "@/lib/json";
 
 export async function GET() {
-    
   const session = await getServerSession(authOptions)
 
   if (!session?.user?.id) {
@@ -19,8 +18,38 @@ export async function GET() {
     include: {
       region: true,
       station: true,
+      user_roles: {
+        select: {
+          role: {
+            select: { name: true },
+          },
+        },
+      },
     }
   })
 
-  return Response.json(safeJson(user));
+  const roles = user?.user_roles.map(({ role }) => role.name) ?? []
+  const profile = roles.includes("LEGAL_OFFICER")
+    ? await prisma.advocates_tbl.findUnique({
+        where: { user_id: userId },
+        include: {
+          advocateRegions: {
+            include: {
+              region: {
+                select: { region_id: true, region_name: true },
+              },
+            },
+            orderBy: { region: { region_name: "asc" } },
+          },
+        },
+      })
+    : null
+
+  return Response.json(
+    safeJson({
+      ...user,
+      roles,
+      profile,
+    })
+  )
 }

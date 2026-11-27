@@ -21,13 +21,26 @@ import Input from "@/components/forms/Input"
 import { useToast } from "@/components/ui/Toast"
 import { useRouter } from "next/navigation"
 import { isValidPassword } from "@/lib/validators/password"
+import AdvocateProfileCard, {
+  type AdvocateProfile,
+} from "@/components/profile/AdvocateProfileCard"
+
+type ProfileData = {
+  full_name: string
+  username: string
+  email: string
+  roles: string[]
+  region: { region_name: string } | null
+  station: { station_name: string } | null
+  profile: AdvocateProfile | null
+}
 
 export default function ProfilePage() {
 
   const toast = useToast()
   const router = useRouter()
 
-  const [userData, setUserData] = useState<any>(null)
+  const [userData, setUserData] = useState<ProfileData | null>(null)
 
   const [editPassword, setEditPassword] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -118,7 +131,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 p-6">
+    <div className="space-y-6">
 
       {/* HEADER */}
       <div className="flex items-center justify-between">
@@ -151,10 +164,10 @@ export default function ProfilePage() {
       </div>
 
       {/* MAIN GRID */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid gap-6 lg:grid-cols-3">
 
         {/* LEFT PROFILE CARD */}
-        <div className="bg-white border rounded-2xl p-6 text-center">
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center">
 
           <div className="w-24 h-24 mx-auto rounded-2xl bg-[#f7f5e9] flex items-center justify-center mb-4">
             <User size={40} className="text-[#546512]" />
@@ -176,7 +189,7 @@ export default function ProfilePage() {
         </div>
 
         {/* RIGHT PROFILE INFO */}
-        <div className="lg:col-span-2 bg-white border rounded-2xl p-6 space-y-6">
+        <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-2">
 
           {/* PERSONAL INFO */}
           <SectionTitle title="Personal Information" />
@@ -186,7 +199,11 @@ export default function ProfilePage() {
             <Field label="Full Name" value={userData?.full_name} icon={User} />
             <Field label="Email" value={userData?.email} icon={Mail} />
             <Field label="Username" value={userData?.username} icon={User} />
-            <Field label="Role" value="System User" icon={Shield} />
+            <Field
+              label="Role"
+              value={userData?.roles.map(formatRole).join(", ") || "System User"}
+              icon={Shield}
+            />
 
           </div>
 
@@ -214,7 +231,7 @@ export default function ProfilePage() {
           </div>
 
           {/* SECURITY MODULE */}
-          <div className="border rounded-2xl p-5 bg-gray-50">
+          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
 
             <div className="flex items-center justify-between">
 
@@ -284,8 +301,20 @@ export default function ProfilePage() {
         </div>
 
       </div>
+
+      {userData?.roles.includes("LEGAL_OFFICER") && (
+        <AdvocateProfileCard advocate={userData.profile} />
+      )}
     </div>
   )
+}
+
+function formatRole(role: string) {
+  return role
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ")
 }
 
 /* ================= REUSABLE UI ================= */
@@ -294,9 +323,13 @@ function Field({
   label,
   value,
   icon: Icon
-}: any) {
+}: {
+  label: string
+  value: string | undefined
+  icon: typeof User
+}) {
   return (
-    <div className="flex items-start gap-3 p-4 border rounded-xl bg-gray-50">
+    <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
 
       <Icon size={16} className="text-gray-500 mt-1" />
 

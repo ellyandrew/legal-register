@@ -22,6 +22,7 @@ import CaseDetailsStep from "./CaseDetailsStep"
 import { formatText } from "@/lib/helper/formatText"
 import { usePermissions } from "@/hooks/usePermissions"
 import { PERMISSIONS } from "@/lib/permissionKeys"
+import { useToast } from "@/components/ui/Toast"
 
 type Props = {
   data: any
@@ -33,6 +34,7 @@ export default function CaseOverview({ data, onRefresh }: Props) {
 
   const [editing, setEditing] = useState(false)
   const { can } = usePermissions()
+  const toast = useToast()
   const canAssign = can(PERMISSIONS.ASSIGN_CASE)
   const [assignmentOpen, setAssignmentOpen] = useState(false)
   const [officers, setOfficers] = useState<any[]>([])
@@ -50,6 +52,7 @@ export default function CaseOverview({ data, onRefresh }: Props) {
     setAssignmentLoading(true)
     try {
       const response = await fetch(`/api/cases/details/${data.public_id}/assignment`)
+      
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || "Could not load legal officers.")
       setOfficers(payload.officers || [])
@@ -74,6 +77,18 @@ export default function CaseOverview({ data, onRefresh }: Props) {
       })
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || "Could not assign this case.")
+
+      if (payload.emailNotifications?.failed > 0) {
+        toast(
+          "Case assignment saved, but one or more notification emails failed to send.",
+          "warning",
+        )
+      } else if (payload.emailNotifications?.sent > 0) {
+        toast("Case assignment saved and notification email sent.", "success")
+      } else {
+        toast("This officer is already assigned. No email was sent.", "info")
+      }
+
       setAssignmentOpen(false)
       onRefresh()
     } catch (error) {
@@ -87,7 +102,7 @@ export default function CaseOverview({ data, onRefresh }: Props) {
   if (editing) {
     return (
       <div className="space-y-4">
-        <div className="bg-white border rounded-3xl shadow-sm px-8 py-6">
+        <div className="bg-white border border-gray-200 rounded-3xl shadow-sm px-8 py-6">
           <h2 className="text-xl font-bold text-[#1f2937]">
             Edit Case Details
           </h2>
@@ -110,10 +125,10 @@ export default function CaseOverview({ data, onRefresh }: Props) {
   }
 
   return (
-    <div className="bg-white border rounded-3xl shadow-sm">
+    <div className="bg-white border border-gray-200 rounded-3xl shadow-sm">
 
       {/* HEADER */}
-      <div className="flex items-center justify-between px-8 py-6 border-b">
+      <div className="flex items-center justify-between px-8 py-6 border-b border-gray-200">
         <div>
           <h2 className="text-xl font-bold text-[#1f2937]">
             Case Details
@@ -124,13 +139,28 @@ export default function CaseOverview({ data, onRefresh }: Props) {
         </div>
 
         {canEdit && (
-          <button
-            onClick={() => setEditing(true)}
-            className="h-11 px-5 rounded-xl bg-[#546512] text-white flex items-center gap-2 cursor-pointer"
-          >
-            <Pencil size={18} />
-            Edit Details
-          </button>
+          <div className="flex items-center gap-2">
+            {editing && (
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="h-11 px-5 rounded-xl border border-gray-300 text-gray-700 flex items-center gap-2 cursor-pointer"
+              >
+                Cancel
+              </button>
+            )}
+
+            {!editing && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="h-11 px-5 rounded-xl bg-[#546512] text-white flex items-center gap-2 cursor-pointer"
+              >
+                <Pencil size={18} />
+                Edit Details
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -269,7 +299,7 @@ function InfoCard({
   children?: ReactNode
 }) {
   return (
-    <div className="border rounded-2xl p-5">
+    <div className="border border-gray-200 rounded-2xl p-5">
       <div className="flex items-center gap-3 mb-4">
         <Icon size={18} className="text-[#546512]" />
         <p className="text-sm text-gray-500">{label}</p>

@@ -191,10 +191,10 @@ export default function CaseActivities({
   }
 
   return (
-    <div className="bg-white border rounded-2xl overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
 
       {/* HEADER */}
-      <div className="border-b px-6 py-4 bg-[#f8f8f3] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div className="border-b border-gray-200 px-6 py-4 bg-[#f8f8f3] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2">
           <CalendarClock size={18} className="text-[#546512]" />
           <div>

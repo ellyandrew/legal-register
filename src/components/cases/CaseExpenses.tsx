@@ -1,12 +1,5 @@
 "use client"
 
-// components/cases/CaseExpenses.tsx
-//
-// Every cost of the case, from registration until it is closed. Goes in the
-// Financials tab, under the amounts.
-//   <CaseExpenses casePublicId={id} readOnly={!canEdit} closed={isClosed} />
-// closed = the case is closed: expenses can still be read, not changed.
-
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -196,10 +189,10 @@ export default function CaseExpenses({
   }
 
   return (
-    <div className="bg-white border rounded-2xl overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
 
       {/* HEADER */}
-      <div className="border-b px-6 py-4 bg-[#f8f8f3] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div className="border-b border-gray-200 px-6 py-4 bg-[#f8f8f3] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2">
           <Receipt size={18} className="text-[#546512]" />
           <div>
@@ -472,7 +465,7 @@ function TotalCard({
 }) {
   return (
     <div
-      className={`rounded-2xl border p-4 ${highlight ? "bg-[#546512]/10 border-[#546512]/30" : "bg-[#fafbf7]"}`}
+      className={`rounded-2xl border border-gray-200 p-4 ${highlight ? "bg-[#546512]/10 border-[#546512]/30" : "bg-[#fafbf7]"}`}
     >
       <p className="text-xs uppercase tracking-wide text-gray-400">{label}</p>
       <p className="font-bold text-[#1f2937] mt-1 text-lg">

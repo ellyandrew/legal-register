@@ -19,15 +19,23 @@ import {
   FileBadge,
 } from "lucide-react"
 import { formatText } from "@/lib/helper/formatText"
+import {
+  DOCUMENT_CATEGORIES,
+  getDocumentTypesForCategory,
+} from "@/lib/constants/documents"
 
 export type UploadItem = {
   file: File
   title: string
   category: string
+  documentType?: string
+  description?: string
   error?: {
     title?: string
     file?: string
     category?: string
+    documentType?: string
+    description?: string
   }
 }
 
@@ -50,16 +58,6 @@ const ACCEPTED_TYPES = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 
   "application/zip",
-]
-
-const CATEGORIES = [
-  "GENERAL",
-  "PLEADING",
-  "AFFIDAVIT",
-  "EVIDENCE",
-  "JUDGMENT",
-  "CORRESPONDENCE",
-  "CONTRACT",
 ]
 
 export default function FileUpload({
@@ -187,6 +185,8 @@ export default function FileUpload({
         file,
         title: file.name.replace(/\.[^/.]+$/, ""),
         category: "GENERAL",
+        documentType: getDocumentTypesForCategory("GENERAL")[0] || "",
+        description: "",
       })
     }
 
@@ -250,6 +250,24 @@ export default function FileUpload({
       error: {
         ...updated[index].error,
         [key]: undefined,
+      },
+    }
+
+    setFiles(updated)
+  }
+
+  const updateCategory = (index: number, category: string) => {
+    const documentTypes = getDocumentTypesForCategory(category)
+    const updated = [...files]
+
+    updated[index] = {
+      ...updated[index],
+      category,
+      documentType: documentTypes[0] ?? "",
+      error: {
+        ...updated[index].error,
+        category: undefined,
+        documentType: undefined,
       },
     }
 
@@ -466,38 +484,77 @@ export default function FileUpload({
                   </div>
                   
                   <div className="flex flex-col">
-                  <select
-                    value={item.category}
-                    onChange={(e) =>
-                      updateItem(
-                        index,
-                        "category",
-                        e.target.value
-                      )
-                    }
-                    className={`w-full rounded-lg border py-2 text-sm bg-white focus:outline-none focus:ring-2 px-4
-                      ${item.error?.category
+                    <label className="mb-1 text-xs font-medium text-gray-600">
+                      Document category
+                    </label>
+                    <select
+                      value={item.category}
+                      onChange={(e) => updateCategory(index, e.target.value)}
+                      className={`w-full rounded-lg border px-4 py-2 text-sm focus:outline-none focus:ring-2 ${item.error?.category
                         ? "border-red-400 focus:ring-red-400"
                         : "border-gray-300 focus:ring-[#546512]"
                       }`}
-                  >
+                    >
+                      {DOCUMENT_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                          {formatText(category)}
+                        </option>
+                      ))}
+                    </select>
+                    {item.error?.category && (
+                      <p className="mt-1 text-xs text-red-600">
+                        {item.error.category}
+                      </p>
+                    )}
+                  </div>
 
-                    {CATEGORIES.map(cat => (
-                      <option
-                        key={cat}
-                        value={cat}
-                      >
-                        {formatText(cat)}
-                      </option>
-                    ))}
+                  <div className="flex flex-col">
+                    <label className="mb-1 text-xs font-medium text-gray-600">
+                      Document type
+                    </label>
+                    <select
+                      value={item.documentType || getDocumentTypesForCategory(item.category)[0] || ""}
+                      onChange={(e) =>
+                        updateItem(index, "documentType", e.target.value)
+                      }
+                      disabled={getDocumentTypesForCategory(item.category).length === 0}
+                      className={`w-full rounded-lg border px-4 py-2 text-sm focus:outline-none focus:ring-2 ${item.error?.documentType
+                        ? "border-red-400 focus:ring-red-400"
+                        : "border-gray-300 focus:ring-[#546512]"
+                      }`}
+                    >
+                      {getDocumentTypesForCategory(item.category).map((type) => (
+                        <option key={type} value={type}>
+                          {formatText(type)}
+                        </option>
+                      ))}
+                    </select>
+                    {item.error?.documentType && (
+                      <p className="mt-1 text-xs text-red-600">
+                        {item.error.documentType}
+                      </p>
+                    )}
+                  </div>
 
-                  </select>
-
-                  {item.error?.category && (
-                    <p className="text-xs text-red-600 mt-1">
-                      {item.error.category}
-                    </p>
-                  )}
+                  <div className="flex flex-col md:col-span-2">
+                    <label className="mb-1 text-xs font-medium text-gray-600">
+                      Description
+                    </label>
+                    <textarea
+                      value={item.description || ""}
+                      onChange={(e) =>
+                        updateItem(index, "description", e.target.value)
+                      }
+                      rows={2}
+                      maxLength={191}
+                      placeholder="Add a short description (optional)"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#546512]"
+                    />
+                    {item.error?.description && (
+                      <p className="mt-1 text-xs text-red-600">
+                        {item.error.description}
+                      </p>
+                    )}
                   </div>
 
                 </div>

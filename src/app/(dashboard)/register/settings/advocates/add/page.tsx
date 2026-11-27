@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import {
@@ -30,7 +30,8 @@ type AdvocateFormType = {
   is_active: boolean
 }
 
-type FormErrors = Partial<Record<keyof AdvocateFormType, string>>
+type FormErrors = Partial<Record<keyof AdvocateFormType | "region_ids", string>>
+type RegionOption = { region_id: number; region_name: string }
 
 const EMPTY_FORM: AdvocateFormType = {
   full_name: "",
@@ -52,6 +53,40 @@ export default function CreateAdvocatePage() {
   const [creating, setCreating] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
   const [form, setForm] = useState<AdvocateFormType>(EMPTY_FORM)
+  const [regions, setRegions] = useState<RegionOption[]>([])
+  const [selectedRegionIds, setSelectedRegionIds] = useState<number[]>([])
+  const [regionsLoading, setRegionsLoading] = useState(false)
+  const [regionError, setRegionError] = useState("")
+
+  useEffect(() => {
+    let cancelled = false
+
+    const loadRegions = async () => {
+      setRegionsLoading(true)
+
+      try {
+        const response = await fetch("/api/settings/advocates/regions")
+        const data = await response.json()
+
+        if (!cancelled) {
+          setRegions(response.ok && data.success ? data.data : [])
+          if (!response.ok) {
+            setRegionError(data.message || "Failed to load regions")
+          }
+        }
+      } catch {
+        if (!cancelled) setRegionError("Failed to load regions")
+      } finally {
+        if (!cancelled) setRegionsLoading(false)
+      }
+    }
+
+    void loadRegions()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleChange = (
     key: keyof AdvocateFormType,
@@ -93,6 +128,10 @@ export default function CreateAdvocatePage() {
       newErrors.phone = "Enter a valid phone number"
     }
 
+    if (!form.is_external && selectedRegionIds.length === 0) {
+      newErrors.region_ids = "Select at least one assigned region"
+    }
+
     setErrors(newErrors)
 
     return Object.keys(newErrors).length === 0
@@ -121,6 +160,7 @@ export default function CreateAdvocatePage() {
             address: form.address.trim() || null,
             is_external: form.is_external,
             is_active: form.is_active,
+            region_ids: selectedRegionIds,
           }),
         }
       )
@@ -145,6 +185,7 @@ export default function CreateAdvocatePage() {
       )
 
       setForm(EMPTY_FORM)
+      setSelectedRegionIds([])
 
     } catch (error) {
 
@@ -351,6 +392,68 @@ export default function CreateAdvocatePage() {
               </div>
             </div>
           </div>
+
+          {/* ADVOCATE CONTROLS */}
+          {!form.is_external && (
+            <div className="rounded-3xl border border-gray-200 bg-white p-8 shadow-sm">
+              <div className="mb-6 flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100">
+                  <MapPin size={20} className="text-blue-700" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-800">
+                    Assigned Regions
+                  </h2>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Select where this internal advocate can be assigned.
+                  </p>
+                </div>
+              </div>
+
+              {regionsLoading ? (
+                <p className="text-sm text-gray-500">Loading regions...</p>
+              ) : regionError ? (
+                <p className="text-sm text-red-600">{regionError}</p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {regions.map((region) => (
+                    <label
+                      key={region.region_id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 hover:bg-gray-50"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedRegionIds.includes(region.region_id)}
+                        onChange={() => {
+                          setSelectedRegionIds((current) =>
+                            current.includes(region.region_id)
+                              ? current.filter((id) => id !== region.region_id)
+                              : [...current, region.region_id],
+                          )
+                          setErrors((current) => ({
+                            ...current,
+                            region_ids: undefined,
+                          }))
+                        }}
+                        className="h-4 w-4 rounded border-gray-300 text-[#546512] focus:ring-[#546512]"
+                      />
+                      <span className="text-sm text-gray-700">
+                        {region.region_name}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {errors.region_ids && (
+                <p className="mt-2 text-sm text-red-600">{errors.region_ids}</p>
+              )}
+              {!regionsLoading && !regionError && regions.length === 0 && (
+                <p className="mt-2 text-sm text-gray-500">
+                  No regions available. Add a region before creating an internal advocate.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* ADVOCATE CONTROLS */}
           <div className="bg-white border border-gray-200 rounded-3xl shadow-sm p-8">

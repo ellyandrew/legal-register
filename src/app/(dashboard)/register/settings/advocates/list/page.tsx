@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  MapPinned,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { PERMISSIONS } from "@/lib/permissionKeys"
@@ -31,6 +32,9 @@ import ConfirmModal from "@/components/ui/ConfirmModal"
 import FormModal from "@/components/forms/FormModal"
 import Input from "@/components/forms/Input"
 import PageSkeleton from "@/components/ui/PageSkeleton"
+import AdvocateRegionsModal, {
+  type AdvocateRegionOption,
+} from "@/components/forms/AdvocateRegionsModal"
 
 type AdvocateFormType = {
   full_name: string
@@ -43,6 +47,20 @@ type AdvocateFormType = {
 }
 
 type FormErrors = Partial<Record<keyof AdvocateFormType, string>>
+type AdvocateListItem = {
+  public_id: string
+  full_name: string
+  law_firm: string
+  email: string
+  phone: string
+  address: string | null
+  is_external: boolean
+  is_active: boolean
+  has_access: boolean
+  advocateRegions: {
+    region: { region_id: number; region_name: string }
+  }[]
+}
 
 const EMPTY_FORM: AdvocateFormType = {
   full_name: "",
@@ -70,7 +88,7 @@ export default function AdvocatesPage() {
   })
 
   const [loading, setLoading] = useState(true)
-  const [advocates, setAdvocates] = useState<any[]>([])
+  const [advocates, setAdvocates] = useState<AdvocateListItem[]>([])
 
   // typed value, applied to filters after a short pause
   const [searchInput, setSearchInput] = useState("")
@@ -83,14 +101,17 @@ export default function AdvocatesPage() {
   })
 
   // DELETE
-  const [advocateToDelete, setAdvocateToDelete] = useState<any | null>(null)
+  const [advocateToDelete, setAdvocateToDelete] = useState<AdvocateListItem | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   // EDIT
-  const [advocateToEdit, setAdvocateToEdit] = useState<any | null>(null)
+  const [advocateToEdit, setAdvocateToEdit] = useState<AdvocateListItem | null>(null)
   const [editForm, setEditForm] = useState<AdvocateFormType>(EMPTY_FORM)
   const [editErrors, setEditErrors] = useState<FormErrors>({})
   const [saving, setSaving] = useState(false)
+  const [regionEditor, setRegionEditor] = useState<AdvocateListItem | null>(null)
+  const [regionOptions, setRegionOptions] = useState<AdvocateRegionOption[]>([])
+  const [savingRegions, setSavingRegions] = useState(false)
 
   const fetchAdvocates = async () => {
     try {
@@ -160,7 +181,7 @@ export default function AdvocatesPage() {
   // EDIT
   // -----------------------------------
 
-  const openEdit = (advocate: any) => {
+  const openEdit = (advocate: AdvocateListItem) => {
     setEditForm({
       full_name: advocate.full_name ?? "",
       law_firm: advocate.law_firm ?? "",
@@ -176,6 +197,55 @@ export default function AdvocatesPage() {
 
   const closeEdit = () => {
     if (!saving) setAdvocateToEdit(null)
+  }
+
+  const openRegionEditor = async (advocate: AdvocateListItem) => {
+    try {
+      const response = await fetch("/api/settings/advocates/regions")
+      const data = await response.json()
+
+      if (!response.ok || !data.success) {
+        toast(data.message || "Failed to load regions", "error")
+        return
+      }
+
+      setRegionOptions(data.data)
+      setRegionEditor(advocate)
+    } catch (error) {
+      console.error(error)
+      toast("Failed to load regions", "error")
+    }
+  }
+
+  const saveAdvocateRegions = async (regionIds: number[]) => {
+    if (!regionEditor) return
+
+    try {
+      setSavingRegions(true)
+      const response = await fetch(
+        `/api/settings/advocates/update/${regionEditor.public_id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ region_ids: regionIds }),
+        },
+      )
+      const data = await response.json()
+
+      if (!response.ok || !data.success) {
+        toast(data.message || "Failed to update advocate regions", "error")
+        return
+      }
+
+      toast(data.message || "Advocate regions updated", "success")
+      setRegionEditor(null)
+      await fetchAdvocates()
+    } catch (error) {
+      console.error(error)
+      toast("Failed to update advocate regions", "error")
+    } finally {
+      setSavingRegions(false)
+    }
   }
 
   const handleEditChange = (
@@ -509,6 +579,9 @@ export default function AdvocatesPage() {
                 <th className="px-6 py-4 font-semibold">
                   Status
                 </th>
+                <th className="px-6 py-4 font-semibold">
+                  Regions / access
+                </th>
                 <th className="px-6 py-4 font-semibold text-right">
                   Actions
                 </th>
@@ -520,7 +593,7 @@ export default function AdvocatesPage() {
 
                 Array.from({ length: 8 }).map((_, i) => (
                   <tr key={i} className="border-b border-gray-100">
-                    {Array.from({ length: 6 }).map((__, j) => (
+                    {Array.from({ length: 7 }).map((__, j) => (
                       <td key={j} className="px-6 py-4">
                         <div className="h-4 rounded bg-gray-200 animate-pulse" />
                       </td>
@@ -532,7 +605,7 @@ export default function AdvocatesPage() {
 
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-6 py-16 text-center"
                   >
                     <div className="flex flex-col items-center gap-3 text-gray-400">
@@ -629,9 +702,51 @@ export default function AdvocatesPage() {
                       </span>
                     </td>
 
+                    <td className="px-6 py-5">
+                      <div className="flex flex-wrap gap-1">
+                        {advocate.advocateRegions.map((assignment) => (
+                          <span
+                            key={assignment.region.region_id}
+                            className="rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-700"
+                          >
+                            {assignment.region.region_name}
+                          </span>
+                        ))}
+                        {!advocate.is_external &&
+                          advocate.advocateRegions?.length === 0 && (
+                            <span className="text-xs text-amber-700">
+                              No regions assigned
+                            </span>
+                          )}
+                        {advocate.is_external && (
+                          <span className="text-xs text-gray-500">External</span>
+                        )}
+                      </div>
+                      <span
+                        className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                          advocate.has_access
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {advocate.has_access ? "Has access" : "No access"}
+                      </span>
+                    </td>
+
                     {/* ACTIONS */}
                     <td className="px-6 py-5">
                       <div className="flex justify-end items-center gap-2">
+
+                        {!advocate.is_external && can(PERMISSIONS.UPDATE_ADVOCATE) && (
+                          <button
+                            onClick={() => void openRegionEditor(advocate)}
+                            title="Manage assigned regions"
+                            className="flex h-9 items-center gap-1 rounded-lg border border-gray-300 px-2 text-xs hover:border-[#546512] hover:text-[#546512]"
+                          >
+                            <MapPinned size={15} />
+                            Regions
+                          </button>
+                        )}
 
                         {can(PERMISSIONS.UPDATE_ADVOCATE) && (
                           <button
@@ -722,6 +837,21 @@ export default function AdvocatesPage() {
         </div>
 
       </div>
+
+      {regionEditor && (
+        <AdvocateRegionsModal
+          key={regionEditor.public_id}
+          open
+          advocateName={regionEditor.full_name}
+          regions={regionOptions}
+          assignedRegionIds={regionEditor.advocateRegions.map(
+            (assignment) => assignment.region.region_id,
+          )}
+          saving={savingRegions}
+          onClose={() => setRegionEditor(null)}
+          onSubmit={saveAdvocateRegions}
+        />
+      )}
 
       {/* EDIT MODAL */}
       <FormModal

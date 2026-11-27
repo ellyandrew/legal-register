@@ -256,18 +256,17 @@ export default function AdvocateFormModal({
       </div>
 
       {source === "KWS" ? (
-
-        // KWS: choose from the advocates in the database
-        <AdvocateSelect
-          label="Select Existing KWS Advocate"
-          value={kwsAdvocate}
-          onChange={(value) => {
-            setKwsAdvocate(value)
-            setErrors((prev) => ({ ...prev, advocate: "" }))
-          }}
-          partyId={partyId || undefined}
-          error={errors.advocate}
-        />
+          <AdvocateSelect
+            label="Select Existing KWS Advocate"
+            value={kwsAdvocate}
+            casePublicId={casePublicId}
+            onChange={(value) => {
+              setKwsAdvocate(value)
+              setErrors((prev) => ({ ...prev, advocate: "" }))
+            }}
+            partyId={partyId || undefined}
+            error={errors.advocate}
+          />
 
       ) : (
 

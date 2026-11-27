@@ -109,6 +109,7 @@ model region_tbl {
   stations station_tbl[]
   users    user_tbl[]
   cases    cases_tbl[]
+  advocateRegions  advocate_region_tbl[]
 
   createdAt DateTime @default(now())
 
@@ -156,6 +157,8 @@ model user_tbl {
   user_roles      user_roles[]
 
   devices user_device_tbl[]
+
+  profile   advocates_tbl?
 
   createdCases  cases_tbl[]  @relation("CreatedCases")
   assignedCases cases_tbl[]  @relation("AssignedCases")
@@ -331,6 +334,8 @@ model advocates_tbl {
   advocate_id BigInt @id @default(autoincrement())
   public_id   String @unique @default(uuid())
 
+  user_id     BigInt? @unique
+
   full_name        String
   law_firm         String
   email            String
@@ -338,10 +343,33 @@ model advocates_tbl {
   address          String?
   is_external      Boolean             @default(false)
   is_active        Boolean             @default(true)
+
+  has_access Boolean @default(false)
+
+  advocateRegions advocate_region_tbl[]
+
   caseAdvocateTbls case_advocate_tbl[]
+
+  advocateProfile   user_tbl? @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
   @@index([advocate_id])
   @@index([full_name])
+  @@index([is_external, is_active])
+}
+
+model advocate_region_tbl {
+  advocate_region_id BigInt @id @default(autoincrement())
+
+  advocate_id BigInt
+  region_id   Int
+
+  advocate advocates_tbl @relation(fields: [advocate_id], references: [advocate_id], onDelete: Cascade)
+
+  region region_tbl @relation(fields: [region_id], references: [region_id], onDelete: Cascade)
+
+  @@unique([advocate_id, region_id])
+  @@index([advocate_id])
+  @@index([region_id])
 }
 
 model case_advocate_tbl {
@@ -437,8 +465,10 @@ model Attachment {
   fileName  String
   fileUrl   String
   category  String?
+  document_type String?
   file_type String?
   file_size BigInt?
+  description String?
   status    DocStatus @default(UNDER_REVIEW)
 
   uploaded_by_id BigInt?
@@ -517,9 +547,32 @@ model case_activity_tbl {
 
   case_register cases_tbl @relation(fields: [case_id], references: [case_id])
 
+  reminders case_activity_reminder_tbl[]
+
   @@index([case_id])
   @@index([activity_status, scheduled_at])
   @@index([activity_type])
+}
+
+model case_activity_reminder_tbl {
+  reminder_id          BigInt   @id @default(autoincrement())
+  activity_id          BigInt
+  reminder_type        String   @default("24_HOURS")
+  event_scheduled_at   DateTime
+  recipient_user_id    BigInt?
+  recipient_email      String
+  status               String   @default("PENDING")
+  attempt_count        Int      @default(0)
+  sent_at              DateTime?
+  last_error           String?  @db.Text
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  activity case_activity_tbl @relation(fields: [activity_id], references: [activity_id], onDelete: Cascade)
+
+  @@unique([activity_id, reminder_type, event_scheduled_at])
+  @@index([status, created_at])
+  @@map("case_activity_reminder_tbl")
 }
 
 model case_expense_tbl {

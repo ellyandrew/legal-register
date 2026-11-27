@@ -72,6 +72,17 @@ export async function GET(req: NextRequest) {
                     address: true,
                     is_external: true,
                     is_active: true,
+                    has_access: true,
+                    advocateRegions: {
+                        select: {
+                            region: {
+                                select: {
+                                    region_id: true,
+                                    region_name: true,
+                                },
+                            },
+                        },
+                    },
                 },
             }),
 

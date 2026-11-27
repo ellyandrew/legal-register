@@ -188,3 +188,131 @@ export async function PUT(
     )
   }
 }
+
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user?.id || !session.user.permissions?.length) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    if (!hasPermission(session.user.permissions, PERMISSIONS.UPDATE_ADVOCATE)) {
+      return NextResponse.json(
+        { success: false, message: "Action denied" },
+        { status: 403 },
+      )
+    }
+
+    const { id: public_id } = await params
+    const body = await req.json()
+
+    if (!Array.isArray(body.region_ids)) {
+      return NextResponse.json(
+        { success: false, message: "Select the regions to assign" },
+        { status: 400 },
+      )
+    }
+
+    const rawRegionIds: unknown[] = body.region_ids
+    const regionIds: number[] = Array.from(
+      new Set(rawRegionIds.map((value) => Number(value))),
+    )
+
+    if (regionIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+      return NextResponse.json(
+        { success: false, message: "One or more regions are invalid" },
+        { status: 400 },
+      )
+    }
+
+    const advocate = await prisma.advocates_tbl.findUnique({
+      where: { public_id },
+      select: {
+        advocate_id: true,
+        full_name: true,
+        is_external: true,
+        advocateRegions: { select: { region_id: true } },
+      },
+    })
+
+    if (!advocate) {
+      return NextResponse.json(
+        { success: false, message: "Advocate not found" },
+        { status: 404 },
+      )
+    }
+
+    if (advocate.is_external) {
+      return NextResponse.json(
+        { success: false, message: "Only internal advocates can be assigned regions" },
+        { status: 400 },
+      )
+    }
+
+    const matchingRegions = await prisma.region_tbl.count({
+      where: { region_id: { in: regionIds } },
+    })
+
+    if (matchingRegions !== regionIds.length) {
+      return NextResponse.json(
+        { success: false, message: "One or more selected regions do not exist" },
+        { status: 400 },
+      )
+    }
+
+    const existingRegionIds = advocate.advocateRegions.map(
+      ({ region_id }) => region_id,
+    )
+    const addedRegionIds = regionIds.filter(
+      (regionId) => !existingRegionIds.includes(regionId),
+    )
+    const removedRegionIds = existingRegionIds.filter(
+      (regionId) => !regionIds.includes(regionId),
+    )
+
+    await prisma.$transaction(async (tx) => {
+      await tx.advocate_region_tbl.deleteMany({
+        where: { advocate_id: advocate.advocate_id },
+      })
+
+      if (regionIds.length > 0) {
+        await tx.advocate_region_tbl.createMany({
+          data: regionIds.map((region_id) => ({
+            advocate_id: advocate.advocate_id,
+            region_id,
+          })),
+        })
+      }
+    })
+
+    await logActivity({
+      userId: BigInt(session.user.id),
+      action: EventAction.UPDATE,
+      entity: EntityType.ADVOCATE,
+      description: `Updated assigned regions for advocate ${formatText(advocate.full_name)}`,
+      meta: {
+        changes: [{
+          field: "regions",
+          added: addedRegionIds,
+          removed: removedRegionIds,
+        }],
+      },
+      req,
+    })
+
+    return NextResponse.json({
+      success: true,
+      message: "Advocate regions updated successfully",
+    })
+  } catch (error) {
+    console.error("UPDATE ADVOCATE REGIONS ERROR:", error)
+    return NextResponse.json(
+      { success: false, message: "Failed to update advocate regions" },
+      { status: 500 },
+    )
+  }
+}

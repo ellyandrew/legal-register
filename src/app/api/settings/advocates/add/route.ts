@@ -34,14 +34,13 @@ export async function POST(req: Request) {
 
     const body = await req.json()
 
+    const { is_external, is_active, region_ids } = body
     let {
       full_name,
       law_firm,
       email,
       phone,
       address,
-      is_external,
-      is_active,
     } = body
 
     full_name = full_name?.trim()
@@ -71,6 +70,37 @@ export async function POST(req: Request) {
       )
     }
 
+    const regionIds = Array.isArray(region_ids)
+      ? [...new Set(region_ids.map(Number))]
+      : []
+
+    if (!is_external && regionIds.length === 0) {
+      return NextResponse.json(
+        { success: false, message: "Select at least one assigned region" },
+        { status: 400 },
+      )
+    }
+
+    if (regionIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+      return NextResponse.json(
+        { success: false, message: "One or more regions are invalid" },
+        { status: 400 },
+      )
+    }
+
+    if (regionIds.length > 0) {
+      const matchingRegions = await prisma.region_tbl.count({
+        where: { region_id: { in: regionIds } },
+      })
+
+      if (matchingRegions !== regionIds.length) {
+        return NextResponse.json(
+          { success: false, message: "One or more selected regions do not exist" },
+          { status: 400 },
+        )
+      }
+    }
+
     const existingAdvocate = await prisma.advocates_tbl.findFirst({
       where: { email },
     })
@@ -82,16 +112,29 @@ export async function POST(req: Request) {
       )
     }
 
-    const advocate = await prisma.advocates_tbl.create({
-      data: {
-        full_name,
-        law_firm,
-        email,
-        phone,
-        address,
-        is_external: is_external === true,
-        is_active: is_active !== false,
-      },
+    const advocate = await prisma.$transaction(async (tx) => {
+      const createdAdvocate = await tx.advocates_tbl.create({
+        data: {
+          full_name,
+          law_firm,
+          email,
+          phone,
+          address,
+          is_external: is_external === true,
+          is_active: is_active !== false,
+        },
+      })
+
+      if (regionIds.length > 0 && is_external !== true) {
+        await tx.advocate_region_tbl.createMany({
+          data: regionIds.map((region_id) => ({
+            advocate_id: createdAdvocate.advocate_id,
+            region_id,
+          })),
+        })
+      }
+
+      return createdAdvocate
     })
 
     // LOG ACTIVITY

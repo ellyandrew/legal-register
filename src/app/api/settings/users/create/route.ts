@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
+import { Prisma } from "@prisma/client"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
@@ -68,12 +69,28 @@ export async function POST(req: Request) {
     const station_id = Number(station)
   
     if (
-      [region_id, station_id].some(
-        (v) => isNaN(v)
-      )
+      !Number.isInteger(region_id) ||
+      region_id <= 0 ||
+      !Number.isInteger(station_id) ||
+      station_id <= 0
     ) {
       return NextResponse.json(
         { success: false , message: "Invalid fields provided" },
+        { status: 400 }
+      )
+    }
+
+    const stationRecord = await prisma.station_tbl.findFirst({
+      where: {
+        station_id,
+        region_id,
+      },
+      select: { station_id: true },
+    })
+
+    if (!stationRecord) {
+      return NextResponse.json(
+        { success: false, message: "Selected station does not belong to the selected region" },
         { status: 400 }
       )
     }
@@ -83,7 +100,6 @@ export async function POST(req: Request) {
     // Check duplicates
     const existingUser = await prisma.user_tbl.findFirst({
       where: {
-        isActive: true,
         OR: [{ email }, { id_est }, { username }],
       },
     })
@@ -125,24 +141,44 @@ export async function POST(req: Request) {
     const hashedIdEst = await bcrypt.hash(id_est, 10)
 
     // Create user WITH role
-    const user = await prisma.user_tbl.create({
-      data: {
-        email,
-        username,
-        id_est,
-        full_name: name,
-        region_id,
-        station_id,
-        password: hashedIdEst,
-        isActive: true,
-        passwordSync: true,
-
-        user_roles: {
-          create: {
-            role_id: roleRecord.role_id, 
+    const { user, linkedAdvocate } = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user_tbl.create({
+        data: {
+          email,
+          username,
+          id_est,
+          full_name: name,
+          region_id,
+          station_id,
+          password: hashedIdEst,
+          isActive: true,
+          passwordSync: true,
+          user_roles: {
+            create: {
+              role_id: roleRecord.role_id,
+            },
           },
         },
-      },
+      })
+
+      const advocate = role_name === "LEGAL_OFFICER"
+        ? await tx.advocates_tbl.findFirst({
+            where: { email },
+            select: { advocate_id: true },
+          })
+        : null
+
+      if (advocate) {
+        await tx.advocates_tbl.update({
+          where: { advocate_id: advocate.advocate_id },
+          data: {
+            user_id: createdUser.user_id,
+            has_access: true,
+          },
+        })
+      }
+
+      return { user: createdUser, linkedAdvocate: advocate }
     })
 
     // LOG ACTIVITY
@@ -150,7 +186,7 @@ export async function POST(req: Request) {
       userId: actorId,
       action: EventAction.CREATE,
       entity: EntityType.USER,
-      description: `Created user ${formatText(user.full_name)} of email (${user.email}) with role ${formatText(roleRecord.name)}`,
+      description: `Created user ${formatText(user.full_name)} of email (${user.email}) with role ${formatText(roleRecord.name)}${linkedAdvocate ? " and linked advocate access" : ""}`,
       req
     })
 
@@ -158,6 +194,16 @@ export async function POST(req: Request) {
 
   } catch (error) {
     console.error("CREATE USER ERROR:", error)
+
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return NextResponse.json(
+        { success: false, message: "A user or advocate record already uses one of these details" },
+        { status: 409 }
+      )
+    }
 
     return NextResponse.json(
       { success: false, message: "Internal server error" },

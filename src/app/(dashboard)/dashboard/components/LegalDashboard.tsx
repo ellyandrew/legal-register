@@ -24,6 +24,8 @@ import DashboardSkeleton from "@/components/ui/DashboardSkeleton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useToast } from "@/components/ui/Toast"
 import DashboardStatCard from "./DashboardStatCard"
+import RecentActivities, { type RecentActivityItem } from "./RecentActivities"
+import UpcomingActivities, { type UpcomingActivityItem } from "./UpcomingActivities"
 
 export default function LegalDashboard() {
 
@@ -36,6 +38,8 @@ export default function LegalDashboard() {
 
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<any>(null)
+  const upcomingActivities: UpcomingActivityItem[] = data?.upcomingActivities ?? []
+  const recentActivities: RecentActivityItem[] = data?.logs ?? []
 
   useEffect(() => {
     fetchDashboard()
@@ -108,8 +112,8 @@ export default function LegalDashboard() {
           />
 
           <KPI
-            label="Upcoming Hearings"
-            value={data.global.upcomingHearings}
+            label="Upcoming Activities"
+            value={data.global.upcomingActivities}
             icon={CalendarClock}
           />
 
@@ -168,12 +172,16 @@ export default function LegalDashboard() {
           <div className="grid md:grid-cols-3 gap-4">
 
             <InfoCard label="My Cases" value={data.officer.myCases} icon={FileText} />
-            <InfoCard label="My Hearings" value={data.officer.hearings} icon={CalendarClock} />
+            <InfoCard
+              label="My Activities"
+              value={data.officer.upcomingActivities}
+              icon={CalendarClock}
+            />
             <InfoCard label="Pending Updates" value={data.officer.pendingUpdates} icon={AlertTriangle} />
 
           </div>
 
-          <div className="mt-6 bg-white border rounded-xl p-4">
+          <div className="mt-6 bg-white border border-gray-200 rounded-xl p-4">
 
             <h3 className="font-semibold mb-2">Quick Actions</h3>
 
@@ -188,9 +196,9 @@ export default function LegalDashboard() {
               </li>
               <li>
                 <QuickButton
-                  title="Add Hearing Notes"
+                  title="Add Case Activity"
                   icon={CalendarClock}
-                  href="/register/hearings/details"
+                  href="/register/activities"
                 />
               </li>
               <li>
@@ -231,6 +239,15 @@ export default function LegalDashboard() {
         </Section>
       )}
 
+      <div className="grid gap-6 xl:grid-cols-2">
+        <UpcomingActivities items={upcomingActivities} />
+        <RecentActivities
+          items={recentActivities}
+          title="My Recent Activity"
+          description="Your latest actions in the legal register"
+        />
+      </div>
+
     </div>
   )
 }
@@ -243,7 +260,7 @@ function Section({
   children,
 }: any) {
   return (
-    <div className="bg-white border rounded-2xl p-6 shadow-sm">
+    <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
 
       <div className="flex items-center gap-3 mb-6">
 

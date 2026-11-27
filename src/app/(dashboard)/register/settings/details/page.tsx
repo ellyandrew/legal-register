@@ -24,7 +24,7 @@ import { useAuth } from "@/hooks/useAuth"
 const SETTINGS_GROUPS = [
   {
     title: "Regional Administration",
-    roles: ["SUPER_ADMIN"],
+    roles: ["SUPER_ADMIN", "LEGAL_CLERK"],
     items: [
       {
         title: "Regions & Stations",
@@ -38,7 +38,7 @@ const SETTINGS_GROUPS = [
         description: "Organize case clusters for reporting",
         icon: GitBranch,
         href: "/register/settings/clusters",
-        permission: PERMISSIONS.MANAGE_CLUSTERS,
+        permission: [PERMISSIONS.MANAGE_CLUSTERS],
       },
     ],
   },
@@ -66,7 +66,7 @@ const SETTINGS_GROUPS = [
 
   {
   title: "Courts & Advocates",
-  roles: ["SUPER_ADMIN", "LEGAL_CLERK"],
+  roles: ["SUPER_ADMIN", "LEGAL_CLERK", "HOD_LEGAL"],
   items: [
     {
       title: "Court Management",
@@ -87,7 +87,7 @@ const SETTINGS_GROUPS = [
       description: "Register and manage advocates and their details",
       icon: Scale,
       href: "/register/settings/advocates/list",
-      permission: PERMISSIONS.VIEW_ADVOCATES,
+      permission: [PERMISSIONS.VIEW_ADVOCATES, PERMISSIONS.MANAGE_CASE_ADVOCATES],
     },
   ],
 },
@@ -100,7 +100,7 @@ const SETTINGS_GROUPS = [
         title: "Case Reports",
         description: "View litigation summaries and analytics",
         icon: BarChart3,
-        href: "/register/settings/reports/details",
+        href: "/register/reports/details",
         permission: PERMISSIONS.VIEW_REPORTS,
       },
       {

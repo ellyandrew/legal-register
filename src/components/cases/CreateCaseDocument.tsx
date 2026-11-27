@@ -1,21 +1,36 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Paperclip, UploadCloud, Eye, Download, Trash2 } from "lucide-react"
+import {
+  Paperclip,
+  UploadCloud,
+  Eye,
+  Download,
+  Trash2,
+  Pencil,
+  Save,
+  X,
+} from "lucide-react"
 
 import FileUpload, { type UploadItem } from "@/components/forms/FileUpload"
 import ConfirmModal from "@/components/ui/ConfirmModal"
 import { TableRowsSkeleton } from "@/components/ui/TableSkeleton"
 import { useToast } from "@/components/ui/Toast"
 import { formatText } from "@/lib/helper/formatText"
-import { MAX_DOCUMENT_MB } from "@/lib/constants/documents"
+import {
+  DOCUMENT_CATEGORIES,
+  getDocumentTypesForCategory,
+  MAX_DOCUMENT_MB,
+} from "@/lib/constants/documents"
 
 type SavedDocument = {
   attachment_id: string
   title: string | null
   fileName: string
   category: string | null
+  document_type: string | null
+  description: string | null
   file_type: string | null
   file_size: number | null
   uploadedAt: string
@@ -29,6 +44,18 @@ type Props = {
   onChanged?: () => void
   // number of chosen files that are not uploaded yet
   onPendingChange?: (count: number) => void
+}
+
+type UploadFieldError = {
+  index: number
+  field: keyof NonNullable<UploadItem["error"]>
+  message: string
+}
+
+type UploadResponse = {
+  success?: boolean
+  message?: string
+  errors?: UploadFieldError[]
 }
 
 const formatBytes = (bytes: number | null) => {
@@ -59,10 +86,19 @@ export default function CreateCaseDocuments({
 
   const [toDelete, setToDelete] = useState<SavedDocument | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState({
+    title: "",
+    category: "GENERAL",
+    document_type: getDocumentTypesForCategory("GENERAL")[0] || "",
+    description: "",
+  })
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const baseUrl = `/api/cases/file-case/document/${casePublicId}/documents`
+  const editDocumentTypes = getDocumentTypesForCategory(editForm.category)
 
-  const fetchDocuments = async (initial = false) => {
+  const fetchDocuments = useCallback(async (initial = false) => {
     try {
       if (initial) setLoading(true)
 
@@ -73,34 +109,87 @@ export default function CreateCaseDocuments({
         return
       }
 
-      const data = await res.json()
+      const data: {
+        success?: boolean
+        message?: string
+        data?: SavedDocument[]
+      } = await res.json()
 
       if (!res.ok || !data.success) {
         toast(data.message || "Failed to load documents", "error")
         return
       }
 
-      setDocuments(data.data)
+      setDocuments(data.data ?? [])
 
     } catch (error) {
       console.error(error)
     } finally {
       if (initial) setLoading(false)
     }
-  }
+  }, [baseUrl, router, toast])
 
   useEffect(() => {
-    fetchDocuments(true)
-  }, [casePublicId])
+    const request = window.setTimeout(() => {
+      void fetchDocuments(true)
+    }, 0)
+
+    return () => window.clearTimeout(request)
+  }, [fetchDocuments])
 
   // tell the parent how many chosen files are still not uploaded
   useEffect(() => {
     onPendingChange?.(files.length)
-  }, [files.length])
+  }, [files.length, onPendingChange])
 
   const changeFiles = (next: UploadItem[]) => {
     setUploadError("")
     setFiles(next)
+  }
+
+  const startEditing = (document: SavedDocument) => {
+    const category = DOCUMENT_CATEGORIES.some((item) => item === document.category)
+      ? document.category || "GENERAL"
+      : "GENERAL"
+    const documentTypes = getDocumentTypesForCategory(category)
+    const documentType = documentTypes.includes(document.document_type || "")
+      ? document.document_type || ""
+      : documentTypes[0] || ""
+
+    setEditingId(document.attachment_id)
+    setEditForm({
+      title: document.title || document.fileName,
+      category,
+      document_type: documentType,
+      description: document.description || "",
+    })
+  }
+
+  const saveDocumentDetails = async (document: SavedDocument) => {
+    try {
+      setSavingEdit(true)
+      const res = await fetch(`${baseUrl}/${document.attachment_id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editForm),
+      })
+      const data: UploadResponse = await res.json()
+
+      if (!res.ok || !data.success) {
+        toast(data.message || "Failed to update document details", "error")
+        return
+      }
+
+      toast(data.message || "Document details updated", "success")
+      setEditingId(null)
+      await fetchDocuments()
+      onChanged?.()
+    } catch (error) {
+      console.error(error)
+      toast("Failed to update document details", "error")
+    } finally {
+      setSavingEdit(false)
+    }
   }
 
   const upload = async () => {
@@ -115,6 +204,7 @@ export default function CreateCaseDocuments({
 
       if (!item.title.trim()) error.title = "Title is required"
       if (!item.category) error.category = "Select a category"
+      if (!item.documentType) error.documentType = "Select a document type"
 
       if (item.file.size > MAX_DOCUMENT_MB * 1024 * 1024) {
         error.file = `${item.file.name} exceeds ${MAX_DOCUMENT_MB}MB`
@@ -149,6 +239,8 @@ export default function CreateCaseDocuments({
           JSON.stringify({
             title: item.title.trim(),
             category: item.category,
+            documentType: item.documentType || "OTHER",
+            description: item.description?.trim() || "",
           })
         )
       })
@@ -163,32 +255,33 @@ export default function CreateCaseDocuments({
         return
       }
 
-      const data = await res.json()
+      const data: UploadResponse = await res.json()
 
       if (!res.ok || !data.success) {
 
         // show each problem on the file it belongs to
-        if (Array.isArray(data.errors)) {
+        const errors = data.errors ?? []
+        if (errors.length > 0) {
 
           setFiles(
             files.map((item, i) => {
-              const mine = data.errors.filter((e: any) => e.index === i)
+              const mine = errors.filter((error) => error.index === i)
 
               if (mine.length === 0) return item
 
               const error: NonNullable<UploadItem["error"]> = {}
 
-              mine.forEach((e: any) => {
-                error[e.field as "title" | "category" | "file"] = e.message
+              mine.forEach((issue) => {
+                error[issue.field] = issue.message
               })
 
               return { ...item, error }
             })
           )
 
-          const fileProblems = data.errors
-            .filter((e: any) => e.field === "file")
-            .map((e: any) => `${files[e.index]?.file.name}: ${e.message}`)
+          const fileProblems = errors
+            .filter((issue) => issue.field === "file")
+            .map((issue) => `${files[issue.index]?.file.name}: ${issue.message}`)
 
           if (fileProblems.length > 0) setUploadError(fileProblems.join(". "))
         }
@@ -197,7 +290,7 @@ export default function CreateCaseDocuments({
         return
       }
 
-      toast(data.message, "success")
+      toast(data.message || "Documents uploaded", "success")
 
       setFiles([])
       setUploadError("")
@@ -258,10 +351,10 @@ export default function CreateCaseDocuments({
   }
 
   return (
-    <div className="bg-white border rounded-2xl overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
 
       {/* HEADER */}
-      <div className="border-b px-6 py-4 bg-[#f8f8f3] flex items-center gap-2">
+      <div className="border-b border-gray-200 px-6 py-4 bg-[#f8f8f3] flex items-center gap-2">
         <Paperclip size={18} className="text-[#546512]" />
         <div>
           <h2 className="font-semibold text-gray-800">
@@ -312,11 +405,8 @@ export default function CreateCaseDocuments({
             ) : (
 
               documents.map((doc) => (
-
-                <tr
-                  key={doc.attachment_id}
-                  className="border-b border-gray-100 hover:bg-[#fafaf7] transition"
-                >
+                <Fragment key={doc.attachment_id}>
+                <tr className="border-b border-gray-100 hover:bg-[#fafaf7] transition">
                   <td className="px-6 py-4">
                     <p className="text-sm font-medium text-gray-800">
                       {doc.title || doc.fileName}
@@ -324,12 +414,20 @@ export default function CreateCaseDocuments({
                     <p className="text-xs text-gray-500 mt-0.5">
                       {doc.fileName}
                     </p>
+                    {doc.description && (
+                      <p className="mt-1 max-w-xl text-xs text-gray-600">
+                        {doc.description}
+                      </p>
+                    )}
                   </td>
 
                   <td className="px-6 py-4">
                     <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
                       {formatText(doc.category || "GENERAL")}
                     </span>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {formatText(doc.document_type || "OTHER")}
+                    </p>
                   </td>
 
                   <td className="px-6 py-4 text-sm text-gray-600">
@@ -364,6 +462,17 @@ export default function CreateCaseDocuments({
                       {!readOnly && (
                         <button
                           type="button"
+                          title="Edit document details"
+                          onClick={() => startEditing(doc)}
+                          className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-[#546512] hover:text-white hover:border-[#546512] transition cursor-pointer"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      )}
+
+                      {!readOnly && (
+                        <button
+                          type="button"
                           title="Delete"
                           onClick={() => setToDelete(doc)}
                           className="w-9 h-9 rounded-lg border border-gray-300 flex items-center justify-center hover:bg-red-600 hover:text-white hover:border-red-600 transition cursor-pointer"
@@ -376,6 +485,101 @@ export default function CreateCaseDocuments({
                   </td>
                 </tr>
 
+                {editingId === doc.attachment_id && (
+                  <tr className="border-b border-gray-100 bg-[#fafaf7]">
+                    <td colSpan={5} className="px-6 py-5">
+                      <form
+                        className="grid gap-4 md:grid-cols-2"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void saveDocumentDetails(doc)
+                        }}
+                      >
+                        <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+                          Document title
+                          <input
+                            value={editForm.title}
+                            onChange={(event) =>
+                              setEditForm({ ...editForm, title: event.target.value })
+                            }
+                            maxLength={255}
+                            required
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+                          Category
+                          <select
+                            value={editForm.category}
+                            onChange={(event) => {
+                              const category = event.target.value
+                              const documentTypes = getDocumentTypesForCategory(category)
+                              setEditForm((current) => ({
+                                ...current,
+                                category,
+                                document_type: documentTypes[0] || "",
+                              }))
+                            }}
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
+                          >
+                            {DOCUMENT_CATEGORIES.map((category) => (
+                              <option key={category} value={category}>
+                                {formatText(category)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+                          Document type
+                          <select
+                            value={editForm.document_type}
+                            onChange={(event) =>
+                              setEditForm({ ...editForm, document_type: event.target.value })
+                            }
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
+                          >
+                            {editDocumentTypes.map((type) => (
+                              <option key={type} value={type}>
+                                {formatText(type)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="flex flex-col gap-1 text-xs font-medium text-gray-600 md:col-span-2">
+                          Description
+                          <textarea
+                            value={editForm.description}
+                            onChange={(event) =>
+                              setEditForm({ ...editForm, description: event.target.value })
+                            }
+                            rows={3}
+                            maxLength={191}
+                            placeholder="Add a short description (optional)"
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900"
+                          />
+                        </label>
+                        <div className="flex justify-end gap-2 md:col-span-2">
+                          <button
+                            type="button"
+                            disabled={savingEdit}
+                            onClick={() => setEditingId(null)}
+                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 disabled:opacity-50"
+                          >
+                            <X size={15} />Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={savingEdit}
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#546512] px-3 py-2 text-sm text-white disabled:opacity-50"
+                          >
+                            <Save size={15} />{savingEdit ? "Saving…" : "Save changes"}
+                          </button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))
             )}
 
